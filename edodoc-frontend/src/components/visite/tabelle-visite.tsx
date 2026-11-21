@@ -117,10 +117,10 @@ export function TabellaVisite({ visite, conData, vuoto, ordineIniziale }: { visi
                 </td>
                 <td className="vs-td-azioni">
                   {v.meetUrl && v.stato !== "ANNULLATA" ? (
-                    <a className="vs-azione" href={v.meetUrl} target="_blank" rel="noopener noreferrer" aria-label={`Apri Google Meet con ${v.pazienteNome}`} title="Google Meet"
+                    <a className="vs-riga-azione" href={v.meetUrl} target="_blank" rel="noopener noreferrer" aria-label={`Apri Google Meet con ${v.pazienteNome}`} title="Google Meet"
                       onClick={(e) => e.stopPropagation()}><Video aria-hidden /></a>
                   ) : null}
-                  <button type="button" className="vs-azione" aria-label={`Dettagli della visita di ${v.pazienteNome}`} title="Dettagli"
+                  <button type="button" className="vs-riga-azione" aria-label={`Dettagli della visita di ${v.pazienteNome}`} title="Dettagli"
                     onClick={(e) => {
                       e.stopPropagation()
                       azioni.apriVisita(v)

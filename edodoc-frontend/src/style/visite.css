@@ -124,6 +124,7 @@
   border-radius: 999px;
   font-size: 0.8rem;
   font-weight: 700;
+  white-space: nowrap;
   color: #ffffff;
   background: var(--vl-hero-glass);
   box-shadow: 0 0 0 1px var(--vl-hero-line) inset;
@@ -312,7 +313,7 @@
   transition: opacity 180ms ease;
 }
 
-[data-vl] .vs-densita-giorno, [data-vl] .vs-slot, [data-vl] .vs-blocco > button, [data-vl] .vs-filtro, [data-vl] .vs-azione, [data-vl] .vs-altre { border: 0; }
+[data-vl] .vs-densita-giorno, [data-vl] .vs-slot, [data-vl] .vs-blocco > button, [data-vl] .vs-filtro, [data-vl] .vs-azione, [data-vl] .vs-riga-azione, [data-vl] .vs-altre { border: 0; }
 
 [data-vl] .vs-agenda:focus { outline: none; }
 [data-vl] .vs-agenda[data-in-attesa], [data-vl] .vs-giorno[data-in-attesa] { opacity: 0.55; }
@@ -995,7 +996,8 @@
 
 [data-vl] .vs-td-azioni { width: 1%; text-align: right; }
 
-[data-vl] .vs-azione {
+/* Pulsanti a sola icona delle righe: nome proprio, altrimenti schiacciano le .vs-azione della scheda «Prossima visita» */
+[data-vl] .vs-riga-azione {
   display: inline-grid;
   place-items: center;
   width: 2rem;
@@ -1005,8 +1007,8 @@
   transition: background-color 140ms ease, color 140ms ease;
 }
 
-[data-vl] .vs-azione:hover { background: var(--vl-hover); color: var(--vl-ink); }
-[data-vl] .vs-azione svg { width: 1rem; height: 1rem; }
+[data-vl] .vs-riga-azione:hover { background: var(--vl-hover); color: var(--vl-ink); }
+[data-vl] .vs-riga-azione svg { width: 1rem; height: 1rem; }
 
 [data-vl] .vs-sezione-titoli strong .vl-card-count { margin-left: 0.5rem; }
 
