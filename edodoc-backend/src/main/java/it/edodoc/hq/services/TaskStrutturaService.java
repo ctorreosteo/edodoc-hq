@@ -135,12 +135,15 @@ public class TaskStrutturaService {
         return taskRepository.countByListaId(trovaLista(listaId).getId());
     }
 
-    /** I task della lista spariscono con lei: se ce ne sono, serve il suo nome come conferma. */
+    /**
+     * I task della lista spariscono con lei: se ce ne sono, serve il suo nome come conferma.
+     * Una lista di sistema invece passa il suo ruolo a {@code destinazioneId}, con tutti i suoi task.
+     */
     @Transactional
-    public TaskDto.ListaEliminata eliminaLista(Long id, String conferma) {
+    public TaskDto.ListaEliminata eliminaLista(Long id, String conferma, Long destinazioneId) {
         TaskLista lista = trovaLista(id);
         if (lista.getCodice() != null) {
-            throw new ConflittoException("Qui arrivano i task automatici: questa lista non si può eliminare");
+            return eliminaListaDiSistema(lista, destinazioneId);
         }
         long quanti = taskRepository.countByListaId(id);
         if (quanti > 0 && (conferma == null || !conferma.trim().equalsIgnoreCase(lista.getNome().trim()))) {
@@ -149,7 +152,39 @@ public class TaskStrutturaService {
         int eliminati = taskRepository.eliminaPerLista(id);
         listaRepository.delete(lista);
         logger.info("Lista task {} «{}» eliminata con {} task", id, lista.getNome(), eliminati);
-        return new TaskDto.ListaEliminata(id, lista.getNome(), eliminati);
+        return new TaskDto.ListaEliminata(id, lista.getNome(), eliminati, 0, null);
+    }
+
+    /**
+     * I job cercano la lista per codice: il codice passa alla destinazione, che da adesso riceve i promemoria automatici.
+     * I task non si eliminano (fra loro ci sono scadenze fiscali e anonimizzazioni con termine di legge): si spostano,
+     * con la loro chiave automatica, così i job non li ricreano.
+     */
+    private TaskDto.ListaEliminata eliminaListaDiSistema(TaskLista lista, Long destinazioneId) {
+        if (destinazioneId == null) {
+            throw new IllegalArgumentException("Qui arrivano i task automatici: scegli in quale lista mandarli prima di eliminarla");
+        }
+        if (destinazioneId.equals(lista.getId())) {
+            throw new IllegalArgumentException("Scegli una lista diversa da quella che stai eliminando");
+        }
+        TaskLista destinazione = trovaLista(destinazioneId);
+        if (destinazione.getCodice() != null) {
+            throw new ConflittoException("«" + destinazione.getNome() + "» riceve già altri task automatici: scegli un'altra lista");
+        }
+        if (Boolean.TRUE.equals(destinazione.getArchiviata())) {
+            throw new IllegalArgumentException("«" + destinazione.getNome() + "» è archiviata: scegli una lista attiva");
+        }
+        String codice = lista.getCodice();
+        int spostati = taskRepository.spostaPerLista(lista.getId(), destinazione.getId());
+        // Il codice è unico: va tolto (e scritto) prima di darlo alla destinazione
+        lista.setCodice(null);
+        listaRepository.saveAndFlush(lista);
+        destinazione.setCodice(codice);
+        listaRepository.saveAndFlush(destinazione);
+        listaRepository.delete(lista);
+        logger.info("Lista di sistema {} «{}» ({}) eliminata: {} task e i promemoria automatici passano a {} «{}»",
+                lista.getId(), lista.getNome(), codice, spostati, destinazione.getId(), destinazione.getNome());
+        return new TaskDto.ListaEliminata(lista.getId(), lista.getNome(), 0, spostati, destinazione.getNome());
     }
 
     // ---------- Cartelle ----------

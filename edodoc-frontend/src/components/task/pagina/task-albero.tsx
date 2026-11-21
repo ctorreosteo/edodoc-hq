@@ -53,7 +53,7 @@ const chiave = (e: Elemento) => (e.tipo === 'LISTA' ? `L:${e.lista.id}` : `C:${e
 const nomeDi = (e: Elemento) => (e.tipo === 'LISTA' ? e.lista.nome : e.cartella.nome)
 const contenitoreDi = (e: Elemento) => (e.tipo === 'LISTA' ? e.lista.cartellaId : e.cartella.parentId)
 const ordineDi = (e: Elemento) => (e.tipo === 'LISTA' ? e.lista.ordine : e.cartella.ordine)
-/** Le liste di sistema (con codice) ricevono i task dei job: non si archiviano né si eliminano. */
+/** Le liste di sistema (con codice) ricevono i task dei job: non si archiviano; si eliminano solo passando il ruolo a un'altra lista. */
 const diSistema = (e: Elemento) => e.tipo === 'LISTA' && !!e.lista.codice
 
 // ---------- Cartelle aperte (per utente, in localStorage) ----------
@@ -442,8 +442,8 @@ function VociElemento({ elemento, ctx, Voce, Separatore }: {
           ) : null}
         </>
       ) : null}
-      {/* Una lista si elimina con tutti i suoi task; quelle di sistema restano */}
-      {lista && !sistema ? (
+      {/* Una lista si elimina con tutti i suoi task; quelle di sistema passano prima il ruolo a un'altra lista */}
+      {lista ? (
         <>
           <Separatore />
           <Voce onSelect={() => ctx.onEliminaLista(lista)} variant="destructive" className="gap-2">

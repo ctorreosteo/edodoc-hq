@@ -64,7 +64,7 @@ export interface TaskOperatore extends TaskPersona {
 
 export interface TaskLista {
   id: number;
-  /** Liste di sistema, dove i job mettono i promemoria: non si archiviano né si eliminano */
+  /** Liste di sistema, dove i job mettono i promemoria: non si archiviano; si eliminano solo passando il ruolo a un'altra lista */
   codice: string | null;
   nome: string;
   descrizione: string | null;
@@ -450,11 +450,17 @@ class TaskService {
   aggiornaLista = (id: number, req: ListaRequest) => api.put<TaskLista>(`/task/liste/${id}`, req);
 
   /**
-   * Elimina la lista con TUTTI i suoi task. Irreversibile; le liste di sistema non si eliminano.
+   * Elimina la lista con TUTTI i suoi task. Irreversibile.
    * Se la lista contiene task, `confermaNome` deve essere il suo nome (il backend rifiuta altrimenti).
+   * Una lista di sistema vuole `destinazioneId`: lì passano i suoi task e, da adesso, i promemoria automatici.
    */
-  eliminaLista = (id: number, confermaNome?: string) =>
-    api.delete<{ id: number; nome: string; taskEliminati: number }>(`/task/liste/${id}${confermaNome ? `?conferma=${enc(confermaNome)}` : ''}`);
+  eliminaLista = (id: number, confermaNome?: string, destinazioneId?: number) => {
+    const q = new URLSearchParams()
+    if (confermaNome) q.set('conferma', confermaNome)
+    if (destinazioneId != null) q.set('destinazioneId', String(destinazioneId))
+    const qs = q.toString()
+    return api.delete<{ id: number; nome: string; taskEliminati: number; taskSpostati: number; destinazione: string | null }>(`/task/liste/${id}${qs ? `?${qs}` : ''}`)
+  };
 
   /** Sposta una lista in una cartella (null = radice); ordine facoltativo per riordinare. */
   spostaLista = (id: number, destinazioneId: number | null, ordine?: number) => api.post<TaskLista>(`/task/liste/${id}/sposta`, { destinazioneId, ordine });

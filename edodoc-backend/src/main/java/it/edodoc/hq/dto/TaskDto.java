@@ -67,7 +67,8 @@ public final class TaskDto {
                                   Boolean archiviata, Long parentId) {
     }
 
-    public record ListaEliminata(Long id, String nome, int taskEliminati) {
+    /** Per una lista di sistema i task non si eliminano: passano in {@code destinazione} con i promemoria automatici. */
+    public record ListaEliminata(Long id, String nome, int taskEliminati, int taskSpostati, String destinazione) {
     }
 
     /** Sposta una lista o una cartella: destinazione = cartella (null = radice), ordine facoltativo. */

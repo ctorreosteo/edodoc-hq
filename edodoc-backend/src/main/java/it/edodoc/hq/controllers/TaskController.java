@@ -313,11 +313,17 @@ public class TaskController {
         return ApiResponseDto.success(struttura.contaTask(id));
     }
 
-    /** Elimina la lista con tutti i suoi task. Se contiene task, {@code conferma} deve essere il nome della lista. */
+    /**
+     * Elimina la lista con tutti i suoi task. Se contiene task, {@code conferma} deve essere il nome della lista.
+     * Una lista di sistema vuole {@code destinazioneId}: lì passano i suoi task e i promemoria automatici futuri.
+     */
     @DeleteMapping("/liste/{id}")
-    public ApiResponseDto<TaskDto.ListaEliminata> eliminaLista(@PathVariable Long id, @RequestParam(required = false) String conferma) {
-        TaskDto.ListaEliminata esito = struttura.eliminaLista(id, conferma);
-        return ApiResponseDto.success("Lista eliminata con " + esito.taskEliminati() + " task", esito);
+    public ApiResponseDto<TaskDto.ListaEliminata> eliminaLista(@PathVariable Long id, @RequestParam(required = false) String conferma,
+                                                              @RequestParam(required = false) Long destinazioneId) {
+        TaskDto.ListaEliminata esito = struttura.eliminaLista(id, conferma, destinazioneId);
+        return ApiResponseDto.success(esito.destinazione() != null
+                ? "Lista eliminata: " + esito.taskSpostati() + " task spostati in «" + esito.destinazione() + "»"
+                : "Lista eliminata con " + esito.taskEliminati() + " task", esito);
     }
 
     @PostMapping("/cartelle")

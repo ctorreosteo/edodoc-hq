@@ -89,4 +89,9 @@ public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificat
     @Modifying
     @Query(value = "DELETE FROM task WHERE lista_id = :listaId", nativeQuery = true)
     int eliminaPerLista(@Param("listaId") Long listaId);
+
+    /** Porta tutti i task di una lista (sottotask compresi) in un'altra. */
+    @Modifying
+    @Query(value = "UPDATE task SET lista_id = :versoId WHERE lista_id = :daId", nativeQuery = true)
+    int spostaPerLista(@Param("daId") Long daId, @Param("versoId") Long versoId);
 }
