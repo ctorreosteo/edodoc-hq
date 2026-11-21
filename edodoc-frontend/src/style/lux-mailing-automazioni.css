@@ -1617,6 +1617,10 @@
   gap: 0.4rem;
 }
 
+[data-vl-page="mailing"] .ml-au-filtri-aggiungi {
+  align-self: flex-start;
+}
+
 [data-vl-page="mailing"] .ml-au-frase {
   font-size: 0.85rem;
   line-height: 1.5;

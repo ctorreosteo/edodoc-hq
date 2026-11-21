@@ -1162,6 +1162,11 @@
   width: 11rem;
 }
 
+[data-vl-page="mailing"] .ml-regole-data {
+  width: 9.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
 [data-vl-page="mailing"] .ml-regole-valore {
   max-width: 14rem;
 }

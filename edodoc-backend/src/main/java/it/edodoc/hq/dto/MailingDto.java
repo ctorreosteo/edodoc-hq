@@ -267,7 +267,7 @@ public final class MailingDto {
 
     /**
      * Pubblico di una campagna. {@code tutti} = tutti gli iscritti; altrimenti unione di segmenti, tag e regole
-     * inline, meno le esclusioni.
+     * inline. Poi {@code filtri} (regole in AND, facoltative) restringono il gruppo scelto, meno le esclusioni.
      */
     public record Pubblico(
             boolean tutti,
@@ -275,7 +275,8 @@ public final class MailingDto {
             List<Long> tagIds,
             JsonNode regole,
             List<Long> esclusiSegmentiIds,
-            List<Long> esclusiTagIds) {
+            List<Long> esclusiTagIds,
+            JsonNode filtri) {
     }
 
     public record VarianteAb(String chiave, String oggetto, String preheader) {

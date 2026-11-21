@@ -497,6 +497,14 @@ public class MailingAutomazioniService {
             errori.add("Scegli che cosa fa partire l'automazione.");
             return errori;
         }
+        JsonNode filtri = MailingTrigger.filtri(trigger);
+        if (filtri != null) {
+            try {
+                MailingSegmentiSql.valida(filtri);
+            } catch (ResponseStatusException e) {
+                errori.add("Filtri di chi entra: " + motivo(e));
+            }
+        }
         JsonNode p = trigger.path("parametri");
         switch (tipo) {
             case "TAG_AGGIUNTO" -> {
@@ -554,7 +562,7 @@ public class MailingAutomazioniService {
         int iscritti = 0;
         int saltati = 0;
         for (Long contattoId : new java.util.LinkedHashSet<>(in.contattoIds())) {
-            if (contattoId != null && motore.iscrivi(automazioneId, contattoId, "MANUALE", Map.of())) {
+            if (contattoId != null && motore.iscrivi(automazioneId, contattoId, MailingAutomazioniMotore.ORIGINE_MANUALE, Map.of())) {
                 iscritti++;
             } else {
                 saltati++;
@@ -631,6 +639,12 @@ public class MailingAutomazioniService {
         if (tipo == null || !MailingTrigger.TIPI.contains(tipo)) {
             throw badRequest("Trigger non valido: scegli che cosa fa partire l'automazione.");
         }
+    }
+
+    /** Messaggio dell'errore delle regole senza il prefisso generico. */
+    static String motivo(ResponseStatusException e) {
+        String r = e.getReason() == null ? "" : e.getReason();
+        return r.startsWith("Regole del segmento non valide: ") ? r.substring("Regole del segmento non valide: ".length()) : r;
     }
 
     private static JsonNode grafoValido(JsonNode grafo) {

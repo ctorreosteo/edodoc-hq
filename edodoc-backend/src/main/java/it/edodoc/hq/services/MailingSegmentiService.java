@@ -315,6 +315,12 @@ public class MailingSegmentiService {
                     WHERE TRIM(p.citta) <> '' AND p.anonimizzato_il IS NULL
                     GROUP BY INITCAP(LOWER(TRIM(p.citta))) ORDER BY n DESC, citta LIMIT 300""",
                     (rs, n) -> new MailingDto.Opzione(rs.getString("citta"), rs.getString("citta")));
+            case PROVINCIA -> jdbc.query("SELECT " + MailingSegmentiSql.PROVINCIA_PAZIENTE + " AS sigla, COUNT(*) AS n "
+                    + "FROM pazienti p WHERE p.anonimizzato_il IS NULL GROUP BY 1 HAVING "
+                    + MailingSegmentiSql.PROVINCIA_PAZIENTE + " ~ '^[A-Z]{2}$' ORDER BY n DESC, sigla LIMIT 120",
+                    (rs, n) -> new MailingDto.Opzione(rs.getString("sigla"), rs.getString("sigla")));
+            case IN_AUTOMAZIONE, PASSATO_AUTOMAZIONE, COMPLETATO_AUTOMAZIONE -> query(
+                    "SELECT id, nome FROM mailing_automazioni WHERE stato <> 'ARCHIVIATA' ORDER BY LOWER(nome)");
             case COMPLEANNO_MESE -> {
                 List<MailingDto.Opzione> mesi = new ArrayList<>();
                 mesi.add(new MailingDto.Opzione("CORRENTE", "Mese corrente"));
@@ -324,7 +330,7 @@ public class MailingSegmentiService {
                 }
                 yield mesi;
             }
-            case APERTURA_CAMPAGNA, CLICK_CAMPAGNA -> query("""
+            case APERTURA_CAMPAGNA, CLICK_CAMPAGNA, RICEVUTO_CAMPAGNA -> query("""
                     SELECT id, nome FROM mailing_campagne
                     WHERE stato IN ('INVIATA', 'IN_INVIO', 'TEST_AB', 'IN_PAUSA')
                     ORDER BY COALESCE(invio_iniziato_il, creato_il) DESC LIMIT 200""");

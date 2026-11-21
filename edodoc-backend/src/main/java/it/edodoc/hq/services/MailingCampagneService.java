@@ -299,7 +299,7 @@ public class MailingCampagneService {
     @Transactional(readOnly = true)
     public MailingDto.StimaPubblico stima(MailingDto.StimaPubblicoInput in) {
         MailingDto.Pubblico p = in != null && in.pubblico() != null ? in.pubblico()
-                : new MailingDto.Pubblico(false, List.of(), List.of(), null, List.of(), List.of());
+                : new MailingDto.Pubblico(false, List.of(), List.of(), null, List.of(), List.of(), null);
         MailingPubblicoService.Risoluzione r = pubblicoService.risolvi(p, in != null ? in.categoriaId() : null);
         int n = r.destinatari().size();
         Integer giorni = null;
@@ -1115,7 +1115,7 @@ public class MailingCampagneService {
 
     private MailingDto.Pubblico pubblicoONessuno(MailingCampagna c) {
         MailingDto.Pubblico p = pubblico(c);
-        return p != null ? p : new MailingDto.Pubblico(false, List.of(), List.of(), null, List.of(), List.of());
+        return p != null ? p : new MailingDto.Pubblico(false, List.of(), List.of(), null, List.of(), List.of(), null);
     }
 
     private JsonNode json(String s) {

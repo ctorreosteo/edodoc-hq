@@ -96,7 +96,27 @@ class MailingSegmentiSqlTest {
                 "{\"campo\":\"clickCampagna\",\"op\":\"NON_HA\",\"valore\":9}",
                 "{\"campo\":\"coinvolgimento\",\"op\":\"UGUALE\",\"valore\":\"DORMIENTE\"}",
                 "{\"campo\":\"punteggio\",\"op\":\"MINORE\",\"valore\":40}",
-                "{\"campo\":\"categoriaEsclusa\",\"op\":\"HA\",\"valore\":2}"
+                "{\"campo\":\"categoriaEsclusa\",\"op\":\"HA\",\"valore\":2}",
+                "{\"campo\":\"provincia\",\"op\":\"NON_IN\",\"valore\":[\"to\",\"CN\"]}",
+                "{\"campo\":\"cap\",\"op\":\"IN\",\"valore\":[\"10121\"]}",
+                "{\"campo\":\"usaApp\",\"op\":\"VERO\"}",
+                "{\"campo\":\"numeroPercorsi\",\"op\":\"MAGGIORE\",\"valore\":1}",
+                "{\"campo\":\"ultimoPercorsoGiorni\",\"op\":\"MAGGIORE\",\"valore\":90}",
+                "{\"campo\":\"daSaldare\",\"op\":\"VERO\"}",
+                "{\"campo\":\"prossimaVisitaGiorni\",\"op\":\"MINORE\",\"valore\":7}",
+                "{\"campo\":\"primaVisitaData\",\"op\":\"TRA\",\"valore\":[\"2025-01-01\",\"2025-12-31\"]}",
+                "{\"campo\":\"ultimaVisitaData\",\"op\":\"TRA\",\"valore\":[null,\"2025-06-30\"]}",
+                "{\"campo\":\"visitaNelPeriodo\",\"op\":\"TRA\",\"valore\":[\"2026-01-01\",null]}",
+                "{\"campo\":\"visiteAnnullate\",\"op\":\"MAGGIORE\",\"valore\":2}",
+                "{\"campo\":\"assenze\",\"op\":\"UGUALE\",\"valore\":0}",
+                "{\"campo\":\"ricevutoCampagna\",\"op\":\"NON_HA\",\"valore\":9}",
+                "{\"campo\":\"ultimaEmailGiorni\",\"op\":\"MAGGIORE\",\"valore\":7}",
+                "{\"campo\":\"ultimaAperturaGiorni\",\"op\":\"MINORE\",\"valore\":30}",
+                "{\"campo\":\"ultimoClickGiorni\",\"op\":\"MAGGIORE\",\"valore\":60}",
+                "{\"campo\":\"haRisposto\",\"op\":\"VERO\"}",
+                "{\"campo\":\"inAutomazione\",\"op\":\"NON_HA\",\"valore\":5}",
+                "{\"campo\":\"passatoAutomazione\",\"op\":\"HA\",\"valore\":5}",
+                "{\"campo\":\"completatoAutomazione\",\"op\":\"HA\",\"valore\":5}"
         };
         assertEquals(MailingSegmentiSql.Campo.values().length, condizioni.length, "un caso per ogni campo");
         for (String c : condizioni) {
@@ -104,6 +124,49 @@ class MailingSegmentiSqlTest {
             assertTrue(f.sql().startsWith("(") && f.sql().endsWith(")"), c);
             assertFalse(f.sql().contains("null"), c);
         }
+    }
+
+    @Test
+    void filtriNuoviNormalizzanoIValori() throws Exception {
+        MailingSegmentiSql.Frammento f = compila("""
+                {"condizioni":[
+                  {"campo":"provincia","op":"IN","valore":["to"," cn "]},
+                  {"campo":"cap","op":"NON_IN","valore":"10121, 12100"},
+                  {"campo":"ultimaEmailGiorni","op":"MAGGIORE","valore":7},
+                  {"campo":"prossimaVisitaGiorni","op":"MINORE","valore":10}]}""");
+        assertEquals(List.of("TO", "CN"), f.parametri().get("p1"));
+        assertEquals(List.of("10121", "12100"), f.parametri().get("p2"));
+        assertTrue(f.sql().contains("NOT EXISTS (SELECT 1 FROM pazienti p WHERE p.id = c.paziente_id AND TRIM(p.cap) IN (:p2))"));
+        assertTrue(f.sql().contains("(c.ultimo_invio_il IS NULL OR c.ultimo_invio_il < :p3)"), "più di N giorni include chi non ha mai ricevuto");
+        assertEquals(ADESSO.minusDays(7), f.parametri().get("p3"));
+        assertEquals(ADESSO, f.parametri().get("p4"));
+        // entro 10 giorni = prima dell'inizio dell'undicesimo giorno
+        assertEquals(LocalDate.of(2026, 11, 5).atStartOfDay(), f.parametri().get("p5"));
+    }
+
+    @Test
+    void filtriNuoviRifiutanoValoriFuoriFormato() {
+        assertTrue(errore("{\"condizioni\":[{\"campo\":\"cap\",\"op\":\"IN\",\"valore\":[\"1012\"]}]}").contains("CAP"));
+        assertTrue(errore("{\"condizioni\":[{\"campo\":\"provincia\",\"op\":\"IN\",\"valore\":[\"Torino\"]}]}").contains("Provincia"));
+        assertTrue(errore("{\"condizioni\":[{\"campo\":\"cap\",\"op\":\"IN\",\"valore\":[\"10121'; --\"]}]}").contains("CAP"));
+    }
+
+    @Test
+    void dateDellaPrimaVisitaEConteggiAlmeno() throws Exception {
+        MailingSegmentiSql.Frammento f = compila("""
+                {"condizioni":[{"campo":"numeroVisite","op":"ALMENO","valore":2},
+                               {"campo":"primaVisitaData","op":"TRA","valore":["2025-01-01","2025-12-31"]}]}""");
+        assertTrue(f.sql().contains(">= :p1"), f.sql());
+        assertTrue(f.sql().contains("SELECT MIN(CAST(v.inizio AS DATE))"), f.sql());
+        assertEquals(2, f.parametri().get("p1"));
+        assertEquals(LocalDate.of(2025, 1, 1), f.parametri().get("p2"));
+        assertEquals(LocalDate.of(2025, 12, 31), f.parametri().get("p3"));
+        assertTrue(errore("""
+                {"condizioni":[{"campo":"ultimaVisitaData","op":"TRA","valore":["2025-12-31","2025-01-01"]}]}""")
+                .contains("la prima data è dopo la seconda"));
+        assertTrue(errore("""
+                {"condizioni":[{"campo":"visitaNelPeriodo","op":"TRA","valore":[null,null]}]}""")
+                .contains("almeno una delle due date"));
     }
 
     @Test

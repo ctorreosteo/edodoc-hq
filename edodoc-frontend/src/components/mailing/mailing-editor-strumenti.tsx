@@ -4,8 +4,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { toast } from '@/lib/toast'
 import { mailingService, messaggioErroreMailing } from '@/services/mailing-service'
 import { sostituisciSegnaposto, valoriEsempio } from '@/lib/mailing-render'
-import { PORTALE } from './mailing-editor-dati'
-import { Segmentato } from './mailing-editor-controlli'
+import { inserisciAlCursore, PORTALE } from './mailing-editor-dati'
+import { Campo, ElencoSegnaposto, MenuSegnaposto, Segmentato } from './mailing-editor-controlli'
 import { SchermoIntero } from './mailing-anteprima'
 import { emailProvaRicordata, ricordaEmailProva } from './mailing-utils'
 
@@ -32,6 +32,14 @@ export function DialogImportaHtml({
   const [html, setHtml] = useState('')
   const [file, setFile] = useState<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
+  const area = useRef<HTMLTextAreaElement>(null)
+  const cursore = useRef<number | null>(null)
+  useEffect(() => {
+    if (cursore.current != null && area.current) {
+      area.current.setSelectionRange(cursore.current, cursore.current)
+      cursore.current = null
+    }
+  })
   useEffect(() => {
     if (aperto) {
       setHtml('')
@@ -71,9 +79,23 @@ export function DialogImportaHtml({
             </button>
             <input ref={input} type="file" accept=".html,.htm,text/html" hidden onChange={(e) => void leggiFile(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
           </div>
-          <label className="ml-ed-campo">
-            <span className="ml-ed-etichetta">Codice HTML</span>
+          <Campo
+            etichetta="Codice HTML"
+            azione={
+              <MenuSegnaposto
+                compatto
+                onScegli={(v) => {
+                  const r = inserisciAlCursore(area.current, html, v)
+                  cursore.current = r.cursore
+                  setHtml(r.valore)
+                  area.current?.focus()
+                }}
+              />
+            }
+          >
             <textarea
+              ref={area}
+              aria-label="Codice HTML"
               className="ml-textarea ml-ed-input ml-ed-area"
               rows={10}
               autoFocus
@@ -86,10 +108,11 @@ export function DialogImportaHtml({
               }}
               style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 12 }}
             />
-          </label>
+          </Campo>
+          <ElencoSegnaposto />
           <div className="ml-ed-nota">
             {haContenuto ? 'Sostituisce tutto il contenuto attuale (puoi annullare con ⌘Z). ' : ''}
-            L'HTML resta un blocco unico: i testi si cambiano nel codice. Se non contiene il link di disiscrizione, il piè di pagina obbligatorio lo aggiungiamo noi all'invio.
+            L'HTML resta un blocco unico: i testi si cambiano nel codice, anche dopo, cliccando sul blocco nell'editor. Se non contiene il link di disiscrizione, il piè di pagina obbligatorio lo aggiungiamo noi all'invio.
           </div>
         </div>
         <div className="ml-ed-dialog-azioni">
@@ -167,7 +190,7 @@ export function DialogInvioProva({ aperto, onChiudi, contesto, html }: { aperto:
               onKeyDown={(e) => e.key === 'Enter' && void invia()}
             />
           </label>
-          <div className="ml-ed-nota">Fino a 5 indirizzi, separati da virgola. Oggetto: «[TEST] {contesto.oggetto?.trim() || 'senza oggetto'}»; i segnaposto come il nome usano dati d'esempio.</div>
+          <div className="ml-ed-nota">Fino a 5 indirizzi, separati da virgola. Oggetto: «[TEST] {contesto.oggetto?.trim() || 'senza oggetto'}»; se l'indirizzo è di un contatto, i segnaposto come il nome usano i suoi dati veri; altrimenti dati d'esempio.</div>
         </div>
         <div className="ml-ed-dialog-azioni">
           <button type="button" className="ml-btn ml-btn--ghost" onClick={onChiudi} disabled={invio}>

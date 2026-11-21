@@ -11,6 +11,7 @@ import it.edodoc.hq.services.MailingAutomazioniMotore;
 import it.edodoc.hq.services.MailingAutomazioniSql;
 import it.edodoc.hq.services.MailingConfigService;
 import it.edodoc.hq.services.MailingSegmentiService;
+import it.edodoc.hq.services.MailingSegmentiSql;
 import it.edodoc.hq.services.MailingTempo;
 import it.edodoc.hq.services.MailingTrigger;
 import org.slf4j.Logger;
@@ -216,17 +217,26 @@ public class MailingAutomazioniJob {
             JsonNode trigger = json(a.getTriggerConfig());
             String tipo = MailingTrigger.tipo(trigger);
             boolean rientro = Boolean.TRUE.equals(a.getRientroConsentito());
+            JsonNode filtri = MailingTrigger.filtri(trigger);
+            MailingSegmentiSql.Frammento frammento;
+            try {
+                frammento = filtri == null ? null : segmentiService.compila(filtri, "fi");
+            } catch (Exception e) {
+                logger.warn("[JOB MAILING AUTOMAZIONI] Automazione {}: filtri del pubblico non validi: {}", a.getId(),
+                        e.getMessage());
+                continue;
+            }
             List<Long> candidati;
             String origine;
             if ("COMPLEANNO".equals(tipo)) {
                 LocalDate compleanno = oggi.plusDays(MailingTrigger.giorniPrima(trigger));
                 candidati = sql.candidatiCompleanno(a.getId(), compleanno,
-                        rientro ? adesso.minusDays(GIORNI_TRA_COMPLEANNI) : null);
+                        rientro ? adesso.minusDays(GIORNI_TRA_COMPLEANNI) : null, frammento);
                 origine = "COMPLEANNO";
             } else if ("INATTIVO_DA_GIORNI".equals(tipo)) {
                 MailingTrigger.FinestraInattivi f = MailingTrigger.finestraInattivi(trigger, oggi, a.getAttivataIl());
                 candidati = sql.candidatiInattivi(a.getId(), f.soglia(), f.ultimaMinima(), oggi,
-                        rientro ? adesso.minusDays(GIORNI_TRA_RIATTIVAZIONI) : null, f.limite());
+                        rientro ? adesso.minusDays(GIORNI_TRA_RIATTIVAZIONI) : null, f.limite(), frammento);
                 origine = "INATTIVO_DA_GIORNI";
             } else {
                 continue;
@@ -252,7 +262,17 @@ public class MailingAutomazioniJob {
                 continue;
             }
             Set<Long> gia = new HashSet<>(sql.contattiGiaIscritti(a.getId()));
-            List<Long> candidati = segmentiService.contattiIds(regole).stream().filter(id -> !gia.contains(id)).toList();
+            JsonNode filtri = MailingTrigger.filtri(trigger);
+            Set<Long> ammessi;
+            try {
+                ammessi = filtri == null ? null : new HashSet<>(segmentiService.contattiIds(filtri));
+            } catch (Exception e) {
+                logger.warn("[JOB MAILING AUTOMAZIONI] Automazione {}: filtri del pubblico non validi: {}", a.getId(),
+                        e.getMessage());
+                continue;
+            }
+            List<Long> candidati = segmentiService.contattiIds(regole).stream()
+                    .filter(id -> !gia.contains(id) && (ammessi == null || ammessi.contains(id))).toList();
             iscritti += iscriviTutti(a.getId(), candidati, "ENTRATA_SEGMENTO");
         }
         return iscritti + " contatti iscritti dai segmenti";

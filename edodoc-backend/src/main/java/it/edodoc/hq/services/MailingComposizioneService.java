@@ -210,10 +210,12 @@ public class MailingComposizioneService {
 
     /**
      * Invio di prova: oggetto con "[TEST] ", link originali (nessun tracciamento), nessun pixel, segnaposto con il
-     * contatto di anteprima o con valori d'esempio.
+     * contatto di anteprima, altrimenti con il contatto che ha l'indirizzo del destinatario (così la prova mostra i
+     * valori veri, come all'invio), altrimenti con valori d'esempio.
      */
     public Composto componiTest(Sorgente s, MailingMittente mittente, String destinatario, Long contattoAnteprimaId) {
-        DatiContatto d = contattoAnteprimaId != null ? datiContatto(contattoAnteprimaId) : esempio();
+        Long contattoId = contattoAnteprimaId != null ? contattoAnteprimaId : contattoPerEmail(destinatario);
+        DatiContatto d = contattoId != null ? datiContatto(contattoId) : esempio();
         String prefs = d.tokenContatto() != null ? linkPreferenze(d.tokenContatto(), null) : config.urlPreferenze();
         Map<String, String> valori = valori(d, prefs, prefs, "#", config.indirizzoPostale(), MailingTempo.adesso().getYear());
         HtmlComposto h = componiHtml(s.html(), s.preheader(), valori, config.urlPubblico(), null, null, false);
@@ -566,6 +568,16 @@ public class MailingComposizioneService {
     }
 
     // ───────────────────────── Dati del contatto ─────────────────────────
+
+    /** Id del contatto con questo indirizzo (l'email è unica senza distinzione di maiuscole), o null. */
+    Long contattoPerEmail(String email) {
+        if (!StringUtils.hasText(email)) {
+            return null;
+        }
+        List<Long> id = jdbc.queryForList("SELECT id FROM mailing_contatti WHERE LOWER(email) = LOWER(:e) LIMIT 1",
+                Map.of("e", email.trim()), Long.class);
+        return id.isEmpty() ? null : id.get(0);
+    }
 
     public DatiContatto datiContatto(long contattoId) {
         List<Map<String, Object>> righe = jdbc.queryForList(

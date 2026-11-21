@@ -15,6 +15,7 @@ import {
   CaricaImmagine,
   Campo,
   Cursore,
+  ElencoSegnaposto,
   Interruttore,
   MenuSegnaposto,
   SceltaColore,
@@ -456,11 +457,35 @@ function ProprietaRecensione({ b, agg }: { b: MailingBlocco; agg: Aggiorna }) {
 }
 
 function ProprietaHtml({ b, agg }: { b: MailingBlocco; agg: Aggiorna }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const cursore = useRef<number | null>(null)
+  useEffect(() => {
+    if (cursore.current != null && ref.current) {
+      ref.current.setSelectionRange(cursore.current, cursore.current)
+      cursore.current = null
+    }
+  })
+  const html = s(b.props.html)
   return (
     <>
-      <Campo etichetta="Codice HTML" aiuto="Script e gestori di eventi vengono rimossi. I merge tag in stile *|FNAME|*, *|UNSUB|* sono tradotti nei nostri segnaposto.">
-        <textarea className="ml-textarea ml-ed-input ml-ed-codice" rows={14} spellCheck={false} value={s(b.props.html)} aria-label="Codice HTML" onChange={(e) => agg({ html: e.target.value }, 'html')} />
+      <Campo
+        etichetta="Codice HTML"
+        aiuto="Script e gestori di eventi vengono rimossi. I merge tag in stile *|FNAME|*, *|UNSUB|* sono tradotti nei nostri segnaposto."
+        azione={
+          <MenuSegnaposto
+            compatto
+            onScegli={(v) => {
+              const r = inserisciAlCursore(ref.current, html, v)
+              cursore.current = r.cursore
+              agg({ html: r.valore }, 'html')
+              ref.current?.focus()
+            }}
+          />
+        }
+      >
+        <textarea ref={ref} className="ml-textarea ml-ed-input ml-ed-codice" rows={14} spellCheck={false} value={html} aria-label="Codice HTML" onChange={(e) => agg({ html: e.target.value }, 'html')} />
       </Campo>
+      <ElencoSegnaposto />
     </>
   )
 }

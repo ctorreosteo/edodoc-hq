@@ -260,12 +260,12 @@ export type MailingSegmentoInput = {
 
 export type MailingOpzione = { valore: string; etichetta: string };
 
-/** tipoValore: NESSUNO, NUMERO, TESTO, SELECT, MULTI_SELECT, INTERVALLO, MESE */
+/** tipoValore: NESSUNO, NUMERO, TESTO, SELECT, MULTI_SELECT, INTERVALLO, INTERVALLO_DATE (due date AAAA-MM-GG, una può mancare), MESE */
 export type MailingCatalogoCampo = {
   campo: string;
   etichetta: string;
   gruppo: string;
-  tipoValore: 'NESSUNO' | 'NUMERO' | 'TESTO' | 'SELECT' | 'MULTI_SELECT' | 'INTERVALLO' | 'MESE';
+  tipoValore: 'NESSUNO' | 'NUMERO' | 'TESTO' | 'SELECT' | 'MULTI_SELECT' | 'INTERVALLO' | 'INTERVALLO_DATE' | 'MESE';
   operatori: string[];
   opzioni: MailingOpzione[] | null;
   aiuto: string | null;
@@ -334,6 +334,8 @@ export type MailingPubblico = {
   regole: MailingGruppoRegole | null;
   esclusiSegmentiIds: number[];
   esclusiTagIds: number[];
+  /** Regole in AND che restringono il gruppo scelto (tutti o segmenti e tag). Null = nessun filtro. */
+  filtri?: MailingGruppoRegole | null;
 };
 
 export type MailingVarianteAb = { chiave: string; oggetto: string; preheader: string | null };
@@ -461,7 +463,8 @@ export type MailingTipoTrigger =
 export type MailingTipoNodo =
   | 'EMAIL' | 'ATTESA' | 'ATTESA_FINO_A' | 'CONDIZIONE' | 'AGGIUNGI_TAG' | 'RIMUOVI_TAG' | 'NOTIFICA_STAFF' | 'FINE';
 
-export type MailingTrigger = { tipo: MailingTipoTrigger; parametri: Record<string, unknown> };
+/** filtri: regole segmento che chi entra deve soddisfare in quel momento (non valgono per le iscrizioni manuali). */
+export type MailingTrigger = { tipo: MailingTipoTrigger; parametri: Record<string, unknown>; filtri?: MailingGruppoRegole | null };
 
 /**
  * config per tipo:

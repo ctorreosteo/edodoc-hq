@@ -27,9 +27,11 @@ type Props = {
   onChange: (r: MailingGruppoRegole) => void
   catalogo: MailingCatalogoCampo[]
   compatto?: boolean
+  /** Inizio della frase sulla radice: di base «Contatti» (la pagina Pazienti passa «Pazienti»). */
+  soggetto?: string
 }
 
-export function MailingCostruttoreRegole({ valore, onChange, catalogo, compatto }: Props) {
+export function MailingCostruttoreRegole({ valore, onChange, catalogo, compatto, soggetto = 'Contatti' }: Props) {
   const gruppi = useMemo(() => {
     const m = new Map<string, MailingCatalogoCampo[]>()
     catalogo.forEach((c) => {
@@ -48,6 +50,7 @@ export function MailingCostruttoreRegole({ valore, onChange, catalogo, compatto 
         gruppi={gruppi}
         profondita={1}
         compatto={!!compatto}
+        soggetto={soggetto}
       />
     </div>
   )
@@ -61,6 +64,7 @@ function Gruppo({
   gruppi,
   profondita,
   compatto,
+  soggetto = 'Contatti',
 }: {
   gruppo: MailingGruppoRegole
   onChange: (g: MailingGruppoRegole) => void
@@ -69,6 +73,7 @@ function Gruppo({
   gruppi: [string, MailingCatalogoCampo[]][]
   profondita: number
   compatto: boolean
+  soggetto?: string
 }) {
   const radice = profondita === 1
   const aggiorna = (i: number, nuovo: MailingCondizione | MailingGruppoRegole) =>
@@ -92,7 +97,7 @@ function Gruppo({
   return (
     <div className="ml-regole-gruppo" data-radice={radice ? '' : undefined} data-op={gruppo.operatore}>
       <div className="ml-regole-intestazione">
-        <span className="ml-regole-frase">{radice ? 'Contatti che soddisfano' : 'Soddisfano'}</span>
+        <span className="ml-regole-frase">{radice ? `${soggetto} che soddisfano` : 'Soddisfano'}</span>
         <div className="ml-regole-op" role="radiogroup" aria-label="Come combinare le condizioni">
           <button type="button" role="radio" aria-checked={gruppo.operatore === 'E'} data-active={gruppo.operatore === 'E' ? '' : undefined} onClick={() => onChange({ ...gruppo, operatore: 'E' })}>
             tutte
@@ -202,7 +207,7 @@ function Condizione({
             ))}
           </select>
         </>
-      ) : campo ? (
+      ) : campo && campo.tipoValore !== 'INTERVALLO_DATE' ? (
         <span className="ml-regole-operatore-fisso">{OP_ETICHETTA[condizione.op] ?? condizione.op.toLowerCase()}</span>
       ) : null}
 
@@ -280,6 +285,20 @@ function Valore({ campo, valore, onChange, idBase }: { campo: MailingCatalogoCam
           <span className="ml-regole-e">e</span>
           <label className="sr-only" htmlFor={`${id}-max`}>Massimo</label>
           <input id={`${id}-max`} className="ml-input ml-regole-numero" type="number" inputMode="numeric" placeholder="max" value={max ?? ''} onChange={(e) => onChange([min ?? null, num(e.target.value)])} />
+        </span>
+      )
+    }
+    case 'INTERVALLO_DATE': {
+      const [dal, al] = Array.isArray(valore) ? (valore as (string | null)[]) : [null, null]
+      const data = (s: string) => (s === '' ? null : s)
+      return (
+        <span className="ml-regole-intervallo">
+          <span className="ml-regole-e">dal</span>
+          <label className="sr-only" htmlFor={`${id}-dal`}>Dal</label>
+          <input id={`${id}-dal`} className="ml-input ml-regole-data" type="date" value={dal ?? ''} max={al ?? undefined} onChange={(e) => onChange([data(e.target.value), al ?? null])} />
+          <span className="ml-regole-e">al</span>
+          <label className="sr-only" htmlFor={`${id}-al`}>Al</label>
+          <input id={`${id}-al`} className="ml-input ml-regole-data" type="date" value={al ?? ''} min={dal ?? undefined} onChange={(e) => onChange([dal ?? null, data(e.target.value)])} />
         </span>
       )
     }

@@ -74,8 +74,11 @@ public class MailingMittentiService {
         return attivi.isEmpty() ? Optional.empty() : Optional.of(attivi.get(0));
     }
 
-    /** Il mittente indicato (se attivo) o il predefinito; errore chiaro se non ce n'è nessuno. */
-    @Transactional(readOnly = true)
+    /**
+     * Il mittente indicato (se attivo) o il predefinito; errore chiaro se non ce n'è nessuno. Solo lettura: l'errore non
+     * marca la transazione del chiamante, così chi lo gestisce (es. la stima del pubblico senza mittenti) non va in 500.
+     */
+    @Transactional(readOnly = true, noRollbackFor = ResponseStatusException.class)
     public MailingMittente risolvi(Long mittenteId) {
         if (mittenteId != null) {
             MailingMittente m = repository.findById(mittenteId).orElse(null);

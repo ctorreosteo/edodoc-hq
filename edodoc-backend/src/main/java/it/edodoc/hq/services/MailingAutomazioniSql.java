@@ -143,7 +143,8 @@ public class MailingAutomazioniSql {
      * febbraio si festeggia il 28 negli anni non bisestili), non iscritti a questa automazione dopo {@code iscrittoDopo}
      * (null = mai iscritti).
      */
-    public List<Long> candidatiCompleanno(long automazioneId, LocalDate compleanno, LocalDateTime iscrittoDopo) {
+    public List<Long> candidatiCompleanno(long automazioneId, LocalDate compleanno, LocalDateTime iscrittoDopo,
+                                          MailingSegmentiSql.Frammento filtri) {
         boolean includi29 = compleanno.getMonthValue() == 2 && compleanno.getDayOfMonth() == 28
                 && !Year.isLeap(compleanno.getYear());
         MonthDay md = MonthDay.from(compleanno);
@@ -157,10 +158,9 @@ public class MailingAutomazioniSql {
                       SELECT 1 FROM mailing_automazioni_iscrizioni i
                       WHERE i.automazione_id = :aut AND i.contatto_id = c.id
                         AND (CAST(:dopo AS timestamp) IS NULL OR i.iniziata_il >= CAST(:dopo AS timestamp)))
-                ORDER BY c.id
-                """, new MapSqlParameterSource("mese", md.getMonthValue()).addValue("giorno", md.getDayOfMonth())
-                .addValue("includi29", includi29).addValue("aut", automazioneId)
-                .addValue("dopo", iscrittoDopo), Long.class);
+                """ + conFiltri(filtri) + " ORDER BY c.id", new MapSqlParameterSource("mese", md.getMonthValue())
+                .addValue("giorno", md.getDayOfMonth()).addValue("includi29", includi29).addValue("aut", automazioneId)
+                .addValue("dopo", iscrittoDopo).addValues(parametri(filtri)), Long.class);
     }
 
     /**
@@ -170,7 +170,7 @@ public class MailingAutomazioniSql {
      * iscritti). I più recenti prima; al massimo {@code limite} (null = tutti).
      */
     public List<Long> candidatiInattivi(long automazioneId, LocalDate soglia, LocalDate ultimaMinima, LocalDate oggi,
-                                        LocalDateTime iscrittoDopo, Integer limite) {
+                                        LocalDateTime iscrittoDopo, Integer limite, MailingSegmentiSql.Frammento filtri) {
         return jdbc.queryForList("""
                 SELECT c.id FROM mailing_contatti c
                 JOIN (SELECT v.paziente_id, MAX(CAST(v.inizio AS DATE)) AS ultima
@@ -185,9 +185,22 @@ public class MailingAutomazioniSql {
                       SELECT 1 FROM mailing_automazioni_iscrizioni i
                       WHERE i.automazione_id = :aut AND i.contatto_id = c.id
                         AND (CAST(:dopo AS timestamp) IS NULL OR i.iniziata_il >= CAST(:dopo AS timestamp)))
-                ORDER BY u.ultima DESC, c.id
-                LIMIT CAST(:limite AS integer)
-                """, new MapSqlParameterSource("soglia", soglia).addValue("minima", ultimaMinima).addValue("oggi", oggi)
-                .addValue("aut", automazioneId).addValue("dopo", iscrittoDopo).addValue("limite", limite), Long.class);
+                """ + conFiltri(filtri) + " ORDER BY u.ultima DESC, c.id LIMIT CAST(:limite AS integer)",
+                new MapSqlParameterSource("soglia", soglia).addValue("minima", ultimaMinima).addValue("oggi", oggi)
+                .addValue("aut", automazioneId).addValue("dopo", iscrittoDopo).addValue("limite", limite)
+                .addValues(parametri(filtri)), Long.class);
+    }
+
+    /**
+     * Filtri del pubblico del trigger (regole segmento su alias {@code c}) dentro la query dei candidati: così chi non
+     * rientra non occupa il limite giornaliero. Il prefisso dei parametri del frammento non deve collidere con quelli
+     * delle query qui sopra.
+     */
+    private static String conFiltri(MailingSegmentiSql.Frammento filtri) {
+        return filtri == null ? "" : " AND " + filtri.sql();
+    }
+
+    private static Map<String, Object> parametri(MailingSegmentiSql.Frammento filtri) {
+        return filtri == null ? Map.of() : filtri.parametri();
     }
 }

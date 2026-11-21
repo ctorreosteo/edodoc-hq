@@ -63,9 +63,10 @@ import {
   type ProblemaGrafo,
   type PuntoInserimento,
 } from '@/lib/mailing-grafo'
-import { documentoVuoto, renderEmail } from '@/lib/mailing-render'
+import { documentoDaHtml, documentoVuoto, renderEmail } from '@/lib/mailing-render'
 import { ConfermaMailing } from './mailing-dialog'
-import { descriviRegole } from './mailing-regole'
+import { descriviRegole, regoleValide } from './mailing-regole'
+import { descriviFiltriIngresso } from './mailing-regole-logica'
 import { Interruttore } from './mailing-ui'
 import { useAdesso } from './mailing-utils'
 import { META_NODO } from './mailing-automazioni-meta'
@@ -313,7 +314,15 @@ function BuilderCaricato({
 
   // ── Derivati: numeri, problemi, riassunti ──
   const numeri = useMemo(() => numerazione(grafo), [grafo])
-  const problemi = useMemo<ProblemaGrafo[]>(() => [...validaTrigger(bozza.trigger), ...valida(grafo, email)], [grafo, email, bozza.trigger])
+  const problemi = useMemo<ProblemaGrafo[]>(() => {
+    const filtri = bozza.trigger?.tipo === 'MANUALE' ? null : bozza.trigger?.filtri
+    const filtriIncompleti = !!filtri && contesto.catalogo.length > 0 && !regoleValide(filtri, contesto.catalogo)
+    return [
+      ...validaTrigger(bozza.trigger),
+      ...(filtriIncompleti ? [{ nodoId: ID_TRIGGER, gravita: 'ERRORE' as const, codice: 'TRIGGER_FILTRI', messaggio: 'Completa i filtri su chi entra: una condizione non ha ancora un valore.' }] : []),
+      ...valida(grafo, email),
+    ]
+  }, [grafo, email, bozza.trigger, contesto.catalogo])
   const errori = problemi.filter((p) => p.gravita === 'ERRORE').length
   const problemiPerNodo = useMemo(() => {
     const m = new Map<string, ProblemiNodo>()
@@ -340,14 +349,20 @@ function BuilderCaricato({
     }
     return m
   }, [grafo, email])
+  // Frase del trigger con i filtri su chi entra (che non valgono per le iscrizioni manuali).
+  const fraseTrigger = useMemo(() => {
+    const base = descriviTrigger(bozza.trigger, contesto)
+    const filtri = bozza.trigger?.tipo === 'MANUALE' ? null : descriviFiltriIngresso(bozza.trigger?.filtri, contesto.catalogo)
+    return filtri ? `${base}, ${filtri}` : base
+  }, [bozza.trigger, contesto])
   const infoTrigger = useMemo(
     () => ({
       tipo: bozza.trigger?.tipo ?? null,
-      descrizione: descriviTrigger(bozza.trigger, contesto),
+      descrizione: fraseTrigger,
       uscita: descriviUscita(bozza.uscita, contesto),
       errori: problemiPerNodo.get(ID_TRIGGER)?.errori ?? 0,
     }),
-    [bozza.trigger, bozza.uscita, contesto, problemiPerNodo],
+    [bozza.trigger, bozza.uscita, contesto, problemiPerNodo, fraseTrigger],
   )
 
   // ── Salvataggio automatico della bozza ──
@@ -800,6 +815,15 @@ function BuilderCaricato({
           else void assicuraEmail(nodoSel.id).then((nuova) => nuova && modificaEmail(nuova.id, campi))
         }}
         onApriEditor={() => void apriEditor(nodoSel.id)}
+        onImportaHtml={(html) => {
+          // Come «Importa HTML» dell'editor: un documento con un solo blocco HTML, salvato con il suo render.
+          const importa = (dest: MailingAutomazioneEmail) => {
+            const doc = documentoDaHtml(html)
+            modificaEmail(dest.id, { design: doc, html: renderEmail(doc, { preheader: dest.preheader }) })
+          }
+          if (e) importa(e)
+          else void assicuraEmail(nodoSel.id).then((nuova) => nuova && importa(nuova))
+        }}
         onElimina={() => elimina(nodoSel.id)}
         onChiudi={() => setSelezionato(null)}
         onAggiungiRamo={(ramo) => inserisci({ da: nodoSel.id, ramo }, 'EMAIL')}
@@ -1030,7 +1054,7 @@ function BuilderCaricato({
         icona={<Play className="size-5" aria-hidden />}
         testo={
           <>
-            <b>{descriviTrigger(bozza.trigger, contesto)}</b>, il contatto entra nel percorso: {nEmail === 1 ? '1 email' : `${nEmail} email`}
+            <b>{fraseTrigger}</b>, il contatto entra nel percorso: {nEmail === 1 ? '1 email' : `${nEmail} email`}
             {bozza.soloOrariLavorativi ? ', inviate tra le 8 e le 20' : ''}. {descriviUscita(bozza.uscita, contesto)}.
           </>
         }

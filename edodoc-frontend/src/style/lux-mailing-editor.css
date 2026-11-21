@@ -1390,6 +1390,88 @@
   color: var(--vl-ink-3);
 }
 
+[data-vl-page="mailing"] .ml-ed-segnaposto-codice {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.68rem;
+  color: var(--vl-ink-2);
+  overflow-wrap: anywhere;
+}
+
+/* Elenco delle variabili (HTML importato) */
+
+[data-vl-page="mailing"] .ml-ed-segnaposti {
+  border: 1px solid var(--ml-bordo);
+  border-radius: 0.8rem;
+  background: var(--ml-carta);
+}
+
+[data-vl-page="mailing"] .ml-ed-segnaposti > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--vl-ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+[data-vl-page="mailing"] .ml-ed-segnaposti > summary::-webkit-details-marker {
+  display: none;
+}
+
+[data-vl-page="mailing"] .ml-ed-segnaposti > summary svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--vl-ink-3);
+}
+
+[data-vl-page="mailing"] .ml-ed-segnaposti-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-height: 15rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 0.4rem 0.6rem;
+}
+
+[data-vl-page="mailing"] .ml-ed-segnaposti-corpo > .ml-ed-aiuto {
+  padding: 0.25rem 0.35rem 0;
+}
+
+[data-vl-page="mailing"] .ml-ed-segnaposti-voce {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.55rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+[data-vl-page="mailing"] .ml-ed-segnaposti-voce:hover,
+[data-vl-page="mailing"] .ml-ed-segnaposti-voce:focus-visible {
+  background: var(--ml-accento-morbido);
+}
+
+[data-vl-page="mailing"] .ml-ed-segnaposti-nome {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--vl-ink);
+}
+
+[data-vl-page="mailing"] .ml-ed-segnaposti-voce svg {
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  color: var(--vl-ink-3);
+}
+
 /* Testo ricco */
 
 [data-vl-page="mailing"] .ml-ed-testo {
@@ -3284,6 +3366,14 @@
   flex-direction: column;
   gap: 0.85rem;
   animation: ml-ed-entra 240ms var(--ml-ease);
+}
+
+[data-vl-page="mailing"] .ml-cp-filtri-togli {
+  margin-left: auto;
+}
+
+[data-vl-page="mailing"] .ml-cp-filtri-aggiungi {
+  align-self: flex-start;
 }
 
 [data-vl-page="mailing"] .ml-cp-chips {

@@ -18,6 +18,8 @@ export const OP_ETICHETTA: Record<string, string> = {
   IN: 'è tra',
   NON_IN: 'non è tra',
   CONTIENE: 'contiene',
+  ALMENO: 'almeno',
+  AL_MASSIMO: 'al massimo',
   MAGGIORE: 'più di',
   MINORE: 'meno di',
   TRA: 'tra',
@@ -33,6 +35,8 @@ const OP_FRASE: Record<string, string> = {
   IN: 'è',
   NON_IN: 'non è',
   CONTIENE: 'contiene',
+  ALMENO: 'almeno',
+  AL_MASSIMO: 'al massimo',
   MAGGIORE: 'oltre',
   MINORE: 'sotto',
   TRA: 'tra',
@@ -61,6 +65,7 @@ export function valoreIniziale(campo: MailingCatalogoCampo | undefined): unknown
     case 'MULTI_SELECT':
       return []
     case 'INTERVALLO':
+    case 'INTERVALLO_DATE':
       return [null, null]
     case 'MESE':
       return 'CORRENTE'
@@ -79,6 +84,12 @@ export function condizioneCompleta(c: MailingCondizione, catalogo: MailingCatalo
   const v = c.valore
   if (campo.tipoValore === 'MULTI_SELECT') return Array.isArray(v) && v.length > 0
   if (campo.tipoValore === 'INTERVALLO') return Array.isArray(v) && v.length === 2 && (v[0] != null || v[1] != null)
+  if (campo.tipoValore === 'INTERVALLO_DATE') {
+    if (!Array.isArray(v) || v.length !== 2) return false
+    const [dal, al] = v as (string | null)[]
+    if (!dal && !al) return false
+    return !dal || !al || dal <= al
+  }
   if (campo.tipoValore === 'NUMERO') return typeof v === 'number' && Number.isFinite(v)
   return v != null && String(v).trim() !== ''
 }
@@ -105,9 +116,22 @@ export function etichettaOpzione(campo: MailingCatalogoCampo | undefined, v: unk
   return String(v)
 }
 
+/** "2025-01-31" → "31/01/2025". */
+function dataItaliana(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso
+}
+
 function descriviValore(campo: MailingCatalogoCampo | undefined, c: MailingCondizione): string {
   if (!campo || campo.tipoValore === 'NESSUNO' || c.op === 'VERO' || c.op === 'FALSO') return ''
   const v = c.valore
+  if (campo.tipoValore === 'INTERVALLO_DATE') {
+    const [dal, al] = Array.isArray(v) ? (v as (string | null)[]) : [null, null]
+    if (dal && al) return `dal ${dataItaliana(dal)} al ${dataItaliana(al)}`
+    if (dal) return `dal ${dataItaliana(dal)} in poi`
+    if (al) return `fino al ${dataItaliana(al)}`
+    return '…'
+  }
   if (Array.isArray(v) && campo.tipoValore === 'INTERVALLO') {
     const [min, max] = v as (number | null)[]
     if (min != null && max != null) return `${min} e ${max}`
@@ -135,6 +159,7 @@ function descriviCondizione(c: MailingCondizione, catalogo: MailingCatalogoCampo
   const op = OP_FRASE[c.op] ?? primaMinuscola(c.op)
   if (c.op === 'VERO' || c.op === 'FALSO') return `${nome}: ${op}`
   const valore = descriviValore(campo, c)
+  if (campo?.tipoValore === 'INTERVALLO_DATE') return `${nome} ${valore}`
   return [nome, op, valore].filter(Boolean).join(' ')
 }
 
@@ -152,3 +177,10 @@ export function descriviRegole(r: MailingGruppoRegole | null | undefined, catalo
   return testo ? `Contatti con ${testo}` : 'Tutti i contatti iscritti'
 }
 
+
+/** Filtri di chi entra in un'automazione in una frase: "solo i contatti con …"; null se non ci sono condizioni. */
+export function descriviFiltriIngresso(r: MailingGruppoRegole | null | undefined, catalogo: MailingCatalogoCampo[]): string | null {
+  if (!r || !contaCondizioni(r)) return null
+  const testo = descriviGruppo(r, catalogo, false)
+  return testo ? `solo i contatti con ${testo}` : null
+}

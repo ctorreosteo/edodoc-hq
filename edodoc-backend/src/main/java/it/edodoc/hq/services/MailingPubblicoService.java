@@ -16,9 +16,9 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Pubblico di una campagna: unione di segmenti, tag e regole inline (o tutti), meno segmenti e tag esclusi, poi il
- * filtro finale (ISCRITTO, email valida, categoria non esclusa). Una sola query restituisce ogni contatto del
- * pubblico con lo stato e i due controlli, così si contano anche gli esclusi.
+ * Pubblico di una campagna: unione di segmenti, tag e regole inline (o tutti), ristretta dai filtri, meno segmenti e
+ * tag esclusi, poi il filtro finale (ISCRITTO, email valida, categoria non esclusa). Una sola query restituisce ogni
+ * contatto del pubblico con lo stato e i due controlli, così si contano anche gli esclusi.
  */
 @Service
 public class MailingPubblicoService {
@@ -46,7 +46,7 @@ public class MailingPubblicoService {
             return new Risoluzione(List.of(), 0, 0, 0, 0);
         }
         MapSqlParameterSource par = new MapSqlParameterSource();
-        String inclusione = inclusione(pubblico, par);
+        String inclusione = inclusione(pubblico, par) + filtri(pubblico, par);
         String esclusione = esclusione(pubblico, par);
         par.addValue("regexEmail", EMAIL_VALIDA_REGEX);
         par.addValue("categoriaId", categoriaId, java.sql.Types.BIGINT);
@@ -112,6 +112,16 @@ public class MailingPubblicoService {
             parti.add(f.sql());
         }
         return parti.isEmpty() ? "FALSE" : "(" + String.join(" OR ", parti) + ")";
+    }
+
+    /** Filtri che restringono il gruppo scelto (tutti, segmenti/tag o regole): " AND (...)" oppure niente. */
+    private String filtri(MailingDto.Pubblico p, MapSqlParameterSource par) {
+        if (!haRegole(p.filtri())) {
+            return "";
+        }
+        MailingSegmentiSql.Frammento f = segmentiService.compila(p.filtri(), "fi");
+        par.addValues(f.parametri());
+        return " AND " + f.sql();
     }
 
     private String esclusione(MailingDto.Pubblico p, MapSqlParameterSource par) {

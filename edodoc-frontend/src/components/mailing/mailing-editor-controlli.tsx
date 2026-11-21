@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
-import { AlignCenter, AlignLeft, AlignRight, Braces, Check, ImageUp, Loader2, Pipette, RefreshCw, Trash2 } from 'lucide-react'
+import { AlignCenter, AlignLeft, AlignRight, Braces, Check, Copy, ImageUp, Loader2, Pipette, RefreshCw, Trash2 } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   DropdownMenu,
@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { coloreValido, SEGNAPOSTO, testoSu } from '@/lib/mailing-render'
+import { toast } from '@/lib/toast'
 import type { MailingImmagine } from '@/services/mailing-service'
 import { caricaImmagineEmail, PORTALE, TIPI_IMMAGINE } from './mailing-editor-dati'
 
@@ -334,12 +335,14 @@ export function CaricaImmagine({
   )
 }
 
+const GRUPPI_SEGNAPOSTO: { titolo: string; chiave: 'contatto' | 'studio' | 'link' }[] = [
+  { titolo: 'Del contatto', chiave: 'contatto' },
+  { titolo: 'Generali', chiave: 'studio' },
+  { titolo: 'Link speciali', chiave: 'link' },
+]
+
 export function MenuSegnaposto({ onScegli, compatto, conFallback = true }: { onScegli: (testo: string) => void; compatto?: boolean; conFallback?: boolean }) {
-  const gruppi: { titolo: string; chiave: 'contatto' | 'studio' | 'link' }[] = [
-    { titolo: 'Del contatto', chiave: 'contatto' },
-    { titolo: 'Generali', chiave: 'studio' },
-    { titolo: 'Link speciali', chiave: 'link' },
-  ]
+  const gruppi = GRUPPI_SEGNAPOSTO
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -360,7 +363,9 @@ export function MenuSegnaposto({ onScegli, compatto, conFallback = true }: { onS
                 onSelect={() => onScegli(conFallback && s.gruppo === 'contatto' && s.chiave !== 'email' ? `{{${s.chiave}|}}` : `{{${s.chiave}}}`)}
               >
                 <span className="ml-ed-menu-voce-nome">{s.etichetta}</span>
-                <span className="ml-ed-menu-voce-es">{s.esempio}</span>
+                <span className="ml-ed-menu-voce-es">
+                  <code className="ml-ed-segnaposto-codice">{`{{${s.chiave}}}`}</code> · {s.esempio}
+                </span>
               </DropdownMenuItem>
             ))}
           </div>
@@ -370,3 +375,45 @@ export function MenuSegnaposto({ onScegli, compatto, conFallback = true }: { onS
   )
 }
 
+/**
+ * Elenco di tutti i segnaposto con il codice da scrivere: serve dove non c'è l'editor a blocchi (HTML importato o
+ * incollato). Un clic sul codice lo copia.
+ */
+export function ElencoSegnaposto({ aperto = false }: { aperto?: boolean }) {
+  const copia = async (codice: string) => {
+    try {
+      await navigator.clipboard.writeText(codice)
+      toast.success(`Copiato ${codice}`)
+    } catch {
+      toast.error('Copia non riuscita: selezionalo e copialo a mano')
+    }
+  }
+  return (
+    <details className="ml-ed-segnaposti" open={aperto}>
+      <summary>
+        <Braces /> Variabili che puoi usare
+      </summary>
+      <div className="ml-ed-segnaposti-corpo">
+        {GRUPPI_SEGNAPOSTO.map((g) => (
+          <div key={g.chiave} className="ml-ed-segnaposti-gruppo">
+            <div className="ml-ed-menu-gruppo">{g.titolo}</div>
+            {SEGNAPOSTO.filter((s) => s.gruppo === g.chiave).map((s) => {
+              const codice = `{{${s.chiave}}}`
+              return (
+                <button key={s.chiave} type="button" className="ml-ed-segnaposti-voce" onClick={() => void copia(codice)} title={`Copia ${codice}`}>
+                  <span className="ml-ed-segnaposti-nome">{s.etichetta}</span>
+                  <code className="ml-ed-segnaposto-codice">{codice}</code>
+                  <Copy />
+                </button>
+              )
+            })}
+          </div>
+        ))}
+        <div className="ml-ed-aiuto">
+          Se il dato manca, scrivi dopo la barra cosa mettere al suo posto: <code className="ml-ed-segnaposto-codice">{'{{nome|Ciao}}'}</code> diventa «Carlo» oppure «Ciao». Anche i
+          merge tag di Mailchimp (*|FNAME|*, *|UNSUB|*…) funzionano: li traduciamo noi.
+        </div>
+      </div>
+    </details>
+  )
+}

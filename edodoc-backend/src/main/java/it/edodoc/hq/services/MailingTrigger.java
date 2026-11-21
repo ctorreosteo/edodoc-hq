@@ -18,7 +18,8 @@ import java.util.Set;
  * Trigger e uscita hanno la forma {@code {"tipo": ..., "parametri": {...}}}. Parametri: NUOVO_LEAD {fonte?}
  * (Paziente.Fonte, stringa o elenco), ESITO_CONOSCITIVA {esito?} (Prenotazione.Esito), VISITA_EFFETTUATA {numero?},
  * ACQUISTO {tipoPercorso?} (Percorso.Tipo), TAG_AGGIUNTO {tagId}, COMPLEANNO {giorniPrima},
- * INATTIVO_DA_GIORNI {giorni}, ENTRATA_SEGMENTO {segmentoId}.
+ * INATTIVO_DA_GIORNI {giorni}, ENTRATA_SEGMENTO {segmentoId}. Il trigger può avere anche {@code filtri} (regole
+ * segmento, vedi {@link #filtri(JsonNode)}).
  */
 public final class MailingTrigger {
 
@@ -61,6 +62,15 @@ public final class MailingTrigger {
             "ACQUISTATO", "ha acquistato", "RIFIUTATO", "ha rifiutato", "NON_ADATTO", "non adatto");
     static final Map<String, String> PERCORSI = Map.of("METODO_BUSSOLA", "il Metodo Bussola", "RINNOVO", "il rinnovo",
             "MANTENIMENTO", "il mantenimento");
+
+    /**
+     * Filtri del pubblico del trigger ({@code trigger.filtri}, regole segmento): entra solo chi li soddisfa nel momento
+     * dell'ingresso. Null se assenti o senza condizioni. Non valgono per le iscrizioni manuali.
+     */
+    public static JsonNode filtri(JsonNode trigger) {
+        JsonNode f = trigger == null ? null : trigger.get("filtri");
+        return f != null && f.isObject() && f.path("condizioni").isArray() && !f.path("condizioni").isEmpty() ? f : null;
+    }
 
     public static String tipo(JsonNode trigger) {
         String t = trigger == null ? null : MailingGrafo.testo(trigger.path("tipo"));

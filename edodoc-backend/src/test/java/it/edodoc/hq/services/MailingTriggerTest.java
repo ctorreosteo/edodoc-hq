@@ -13,6 +13,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MailingTriggerTest {
 
     @Test
+    void filtriDelPubblicoSoloSeHannoCondizioniENonCambianoLaCorrispondenza() {
+        assertEquals(null, MailingTrigger.filtri(j("{'tipo':'ACQUISTO'}")));
+        assertEquals(null, MailingTrigger.filtri(j("{'tipo':'ACQUISTO','filtri':{'operatore':'E','condizioni':[]}}")));
+        var t = j("{'tipo':'ACQUISTO','parametri':{},'filtri':{'operatore':'E','condizioni':[{'campo':'usaApp','op':'VERO'}]}}");
+        assertEquals("usaApp", MailingTrigger.filtri(t).path("condizioni").get(0).path("campo").asText());
+        assertTrue(MailingTrigger.corrisponde(t, "ACQUISTO", Map.of("tipoPercorso", "METODO_BUSSOLA")));
+        assertTrue(MailingAutomazioniService.erroriTriggerStatici(t).isEmpty());
+        var incompleto = j("{'tipo':'ACQUISTO','filtri':{'condizioni':[{'campo':'provincia','op':'IN','valore':[]}]}}");
+        var errori = MailingAutomazioniService.erroriTriggerStatici(incompleto);
+        assertEquals(1, errori.size());
+        assertTrue(errori.get(0).startsWith("Filtri di chi entra: Indica almeno un valore"), errori.get(0));
+    }
+
+    @Test
     void tipoDiversoNonCorrisponde() {
         assertFalse(MailingTrigger.corrisponde(j("{'tipo':'NUOVO_LEAD','parametri':{}}"), "ACQUISTO", Map.of()));
         assertFalse(MailingTrigger.corrisponde(null, "ACQUISTO", Map.of()));

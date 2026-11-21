@@ -1,12 +1,15 @@
-import { CalendarClock, Filter, Layers, ListChecks, Loader2, MinusCircle, UserX, Users } from 'lucide-react'
+import { CalendarClock, Filter, Layers, ListChecks, Loader2, MinusCircle, Plus, SlidersHorizontal, UserX, Users, X } from 'lucide-react'
 import type { MailingCampagna, MailingPubblico, MailingStimaPubblico } from '@/services/mailing-service'
-import { MailingCostruttoreRegole, regoleVuote } from './mailing-regole'
+import { MailingCostruttoreRegole, contaCondizioni, descriviRegole, regoleValide, regoleVuote } from './mailing-regole'
 import type { Riferimenti } from './mailing-campagna-wizard'
 import { pubblicoVuoto } from './mailing-campagna-dati'
 import { Avatar } from './mailing-ui'
 import { dataOra, formatNumero, nomeContatto, useNumeroAnimato } from './mailing-utils'
 
-/* Passo 2: a chi scrivere. Tutti, segmenti/tag, oppure regole su misura; esclusioni; stima live con spiegazione. */
+/*
+  Passo 2: a chi scrivere. Tutti, segmenti/tag, oppure regole su misura; sopra «tutti» e «segmenti e tag» si possono
+  aggiungere filtri che restringono il gruppo (pubblico.filtri, in AND); esclusioni; stima live con spiegazione.
+*/
 
 type Modo = 'tutti' | 'liste' | 'regole'
 
@@ -71,8 +74,11 @@ export function PassoPubblico({
     if (m === modo) return
     if (m === 'tutti') set({ tutti: true, regole: null })
     else if (m === 'liste') set({ tutti: false, regole: null })
-    else set({ tutti: false, regole: p.regole ?? regoleVuote(), segmentiIds: [], tagIds: [] })
+    // Su misura: i filtri già impostati diventano le regole, così non si perdono.
+    else set({ tutti: false, regole: p.regole ?? p.filtri ?? regoleVuote(), segmentiIds: [], tagIds: [], filtri: null })
   }
+  const filtri = p.filtri ?? null
+  const filtriIncompleti = !!filtri && !regoleValide(filtri, rif.catalogo)
   const numero = useNumeroAnimato(stima?.destinatari ?? null)
   const mittente = rif.mittenti.find((m) => m.id === c.mittenteId)
   const segmenti = rif.segmenti.map((s) => ({ id: s.id, nome: s.nome, conta: s.ultimoConteggio, colore: s.colore }))
@@ -109,9 +115,43 @@ export function PassoPubblico({
           {modo === 'regole' ? (
             <div className="ml-cp-regole">
               <MailingCostruttoreRegole valore={p.regole ?? regoleVuote()} onChange={(r) => set({ regole: r })} catalogo={rif.catalogo} />
+              {p.regole && !regoleValide(p.regole, rif.catalogo) ? <div className="ml-ed-aiuto">Completa le condizioni evidenziate: finché mancano dei valori il conteggio non si aggiorna.</div> : null}
             </div>
           ) : null}
         </section>
+
+        {modo !== 'regole' ? (
+          <section className="ml-card ml-cp-sezione">
+            <div className="ml-cp-sezione-titolo">
+              <SlidersHorizontal /> Restringi con filtri
+              {filtri ? (
+                <button type="button" className="ml-btn ml-btn--ghost ml-btn--sm ml-cp-filtri-togli" onClick={() => set({ filtri: null })}>
+                  <X className="size-3.5" aria-hidden /> Togli i filtri
+                </button>
+              ) : null}
+            </div>
+            {filtri ? (
+              <div className="ml-cp-regole">
+                <MailingCostruttoreRegole valore={filtri} onChange={(r) => set({ filtri: r })} catalogo={rif.catalogo} />
+                {contaCondizioni(filtri) > 0 ? (
+                  <div className="ml-ed-aiuto">
+                    Tra {modo === 'tutti' ? 'tutti gli iscritti' : 'i gruppi scelti'} ricevono l'email solo i {descriviRegole(filtri, rif.catalogo).replace(/^Contatti/, 'contatti')}.
+                  </div>
+                ) : null}
+                {filtriIncompleti ? <div className="ml-ed-aiuto">Completa le condizioni evidenziate: finché mancano dei valori il conteggio non si aggiorna.</div> : null}
+              </div>
+            ) : (
+              <>
+                <div className="ml-ed-aiuto">
+                  Filtra {modo === 'tutti' ? 'gli iscritti' : 'i segmenti e i tag scelti'} sui dati del gestionale: età, città, chiamata conoscitiva, percorsi, visite, email aperte e molto altro.
+                </div>
+                <button type="button" className="ml-btn ml-btn--sm ml-cp-filtri-aggiungi" onClick={() => set({ filtri: regoleVuote() })} disabled={!rif.catalogo.length}>
+                  <Plus className="size-3.5" aria-hidden /> Aggiungi filtri
+                </button>
+              </>
+            )}
+          </section>
+        ) : null}
 
         <section className="ml-card ml-cp-sezione">
           <div className="ml-cp-sezione-titolo">

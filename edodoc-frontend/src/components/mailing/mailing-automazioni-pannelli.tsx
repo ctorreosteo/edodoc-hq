@@ -1,9 +1,10 @@
-import { useId, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import {
   AlertTriangle,
   CheckCircle2,
   ChevronDown,
   Eye,
+  FileCode2,
   Loader2,
   LogOut,
   Mail,
@@ -11,6 +12,7 @@ import {
   MousePointerClick,
   PenLine,
   Plus,
+  SlidersHorizontal,
   Trash2,
   UserMinus,
   Users,
@@ -50,9 +52,12 @@ import {
   type ProblemaGrafo,
   type UnitaAttesa,
 } from '@/lib/mailing-grafo'
-import { MailingCostruttoreRegole, regoleVuote } from './mailing-regole'
+import { mailingService } from '@/services/mailing-service'
+import { MailingCostruttoreRegole, contaCondizioni, regoleValide, regoleVuote } from './mailing-regole'
+import { descriviFiltriIngresso } from './mailing-regole-logica'
 import { Interruttore } from './mailing-ui'
-import { AzioniEmail } from './mailing-editor-strumenti'
+import { AzioniEmail, DialogImportaHtml } from './mailing-editor-strumenti'
+import { toast } from '@/lib/toast'
 import { ICONA_TRIGGER, META_NODO } from './mailing-automazioni-meta'
 import { dataBreve, formatEuro, formatNumero, formatPercentuale, tempoFa, useColoriMailing } from './mailing-utils'
 
@@ -277,9 +282,32 @@ type PropsNodo = {
   onConfig: (config: Record<string, unknown>, unisci?: string) => void
   onEmail: (campi: { oggetto?: string; preheader?: string | null }) => void
   onApriEditor: () => void
+  /** Sostituisce il contenuto con un HTML già pronto (l'email del passo si crea se manca). */
+  onImportaHtml: (html: string) => void
   onElimina: () => void
   onChiudi: () => void
   onAggiungiRamo: (ramo: 'SI' | 'NO') => void
+}
+
+/** «Importa HTML» senza aprire l'editor: lo stesso dialogo dell'editor, il contenuto si salva subito. */
+function PulsanteImportaHtml({ haContenuto, disabilitato, onImporta }: { haContenuto: boolean; disabilitato?: boolean; onImporta: (html: string) => void }) {
+  const [aperto, setAperto] = useState(false)
+  return (
+    <>
+      <button type="button" className="ml-btn ml-btn--sm" onClick={() => setAperto(true)} disabled={disabilitato} title="Usa un'email in HTML già pronta" aria-label="Importa HTML">
+        <FileCode2 className="size-4" aria-hidden /> Importa HTML
+      </button>
+      <DialogImportaHtml
+        aperto={aperto}
+        onChiudi={() => setAperto(false)}
+        haContenuto={haContenuto}
+        onImporta={(html) => {
+          onImporta(html)
+          toast.success('HTML importato', { description: 'Guardalo con «Anteprima»; per cambiare i testi apri «Modifica il contenuto».' })
+        }}
+      />
+    </>
+  )
 }
 
 export function PannelloNodo(p: PropsNodo) {
@@ -328,6 +356,7 @@ export function PannelloNodo(p: PropsNodo) {
             </button>
           </div>
           <div className="ml-azioni-email">
+            <PulsanteImportaHtml haContenuto={!!e?.html} disabilitato={p.emailInCreazione} onImporta={p.onImportaHtml} />
             <AzioniEmail html={e?.html} contesto={{ oggetto: e?.oggetto, preheader: e?.preheader, ...p.contestoProva }} />
           </div>
         </>
@@ -654,6 +683,68 @@ function ParametriTrigger({ trigger, onChange, contesto, perUscita }: { trigger:
   }
 }
 
+/**
+  Filtri del pubblico del trigger (trigger.filtri): entra solo chi li soddisfa nel momento in cui scatta il trigger.
+  Conteggio live di quanti iscritti li soddisfano oggi (stessa anteprima dei segmenti).
+*/
+function FiltriIngresso({ trigger, contesto, onChange }: { trigger: MailingTrigger; contesto: ContestoBuilder; onChange: (t: MailingTrigger, unisci?: string) => void }) {
+  const filtri = trigger.filtri ?? null
+  const n = filtri ? contaCondizioni(filtri) : 0
+  const completi = !!filtri && regoleValide(filtri, contesto.catalogo)
+  const chiave = filtri && n && completi ? JSON.stringify(filtri) : ''
+  const [conteggio, setConteggio] = useState<{ chiave: string; iscritti: number | null; errore: string | null } | null>(null)
+  useEffect(() => {
+    if (!chiave) return
+    const ctrl = new AbortController()
+    const t = window.setTimeout(() => {
+      mailingService
+        .anteprimaSegmento(JSON.parse(chiave) as MailingGruppoRegole, ctrl.signal)
+        .then((a) => setConteggio({ chiave, iscritti: a.iscritti, errore: null }))
+        .catch((e) => {
+          if (ctrl.signal.aborted || (e as { name?: string })?.name === 'AbortError') return
+          setConteggio({ chiave, iscritti: null, errore: e instanceof Error ? e.message : 'Conteggio non disponibile' })
+        })
+    }, 450)
+    return () => {
+      window.clearTimeout(t)
+      ctrl.abort()
+    }
+  }, [chiave])
+  const attuale = conteggio && conteggio.chiave === chiave ? conteggio : null
+  const frase = filtri ? descriviFiltriIngresso(filtri, contesto.catalogo) : null
+
+  if (!filtri) {
+    return (
+      <>
+        <p className="ml-au-frase">Entra chiunque faccia scattare l’inizio. Puoi limitarlo a chi ha certe caratteristiche: età, città, chiamata conoscitiva, percorsi, visite, email aperte e molto altro.</p>
+        <button type="button" className="ml-btn ml-btn--sm ml-au-filtri-aggiungi" onClick={() => onChange({ ...trigger, filtri: regoleVuote() })} disabled={!contesto.catalogo.length}>
+          <Plus className="size-3.5" aria-hidden /> Aggiungi filtri
+        </button>
+      </>
+    )
+  }
+  return (
+    <>
+      <div className="ml-au-regole">
+        <MailingCostruttoreRegole valore={filtri} onChange={(r) => onChange({ ...trigger, filtri: r }, 'filtri')} catalogo={contesto.catalogo} compatto />
+      </div>
+      {n && !completi ? <div className="ml-campo-aiuto">Completa le condizioni evidenziate: un filtro senza valore non si può attivare.</div> : null}
+      {frase ? (
+        <p className="ml-au-frase">
+          Entrano <b>{frase}</b>: il controllo si fa nel momento in cui scatta l’inizio.
+          {attuale?.iscritti != null ? <> Oggi li soddisfano <b>{formatNumero(attuale.iscritti)}</b> contatti iscritti.</> : null}
+          {chiave && !attuale ? <Loader2 className="ml-2 inline size-3.5 animate-spin align-[-2px]" aria-label="Conto i contatti" /> : null}
+        </p>
+      ) : null}
+      {attuale?.errore ? <div className="ml-campo-aiuto">{attuale.errore}</div> : null}
+      <div className="ml-campo-aiuto">Chi aggiungi tu a mano dalla pagina entra comunque.</div>
+      <button type="button" className="ml-btn ml-btn--ghost ml-btn--sm ml-au-filtri-aggiungi" onClick={() => onChange({ ...trigger, filtri: null })}>
+        <X className="size-3.5" aria-hidden /> Togli i filtri
+      </button>
+    </>
+  )
+}
+
 type PropsTrigger = {
   valori: ImpostazioniBozza
   problemi: ProblemaGrafo[]
@@ -690,7 +781,9 @@ export function PannelloTrigger({ valori, problemi, contesto, onChange, onChiudi
                     aria-checked={tipo === t}
                     className="ml-au-trigger-scelta"
                     onClick={() => {
-                      onChange({ trigger: { tipo: t, parametri: t === 'COMPLEANNO' ? { giorniPrima: 0 } : t === 'INATTIVO_DA_GIORNI' ? { giorni: 180, includiGiaInattivi: false } : {} } })
+                      // Cambiando ciò che fa partire l'automazione, i filtri su chi entra restano.
+                      const filtri = valori.trigger?.filtri ?? null
+                      onChange({ trigger: { tipo: t, parametri: t === 'COMPLEANNO' ? { giorniPrima: 0 } : t === 'INATTIVO_DA_GIORNI' ? { giorni: 180, includiGiaInattivi: false } : {}, ...(filtri ? { filtri } : {}) } })
                       setScegli(false)
                     }}
                   >
@@ -715,6 +808,12 @@ export function PannelloTrigger({ valori, problemi, contesto, onChange, onChiudi
           )}
           {tipo ? <ParametriTrigger trigger={valori.trigger} onChange={(t, u) => onChange({ trigger: t }, u)} contesto={contesto} /> : null}
         </Sezione>
+
+        {tipo && tipo !== 'MANUALE' ? (
+          <Sezione titolo="Solo per chi…" icona={<SlidersHorizontal className="size-4" aria-hidden />}>
+            <FiltriIngresso trigger={valori.trigger} contesto={contesto} onChange={(t, u) => onChange({ trigger: t }, u)} />
+          </Sezione>
+        ) : null}
 
         <Sezione titolo="Chi esce prima" icona={<LogOut className="size-4" aria-hidden />}>
           <Campo etichetta="Il contatto esce dal percorso appena…" id={`${id}-u`}>

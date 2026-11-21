@@ -12,7 +12,7 @@ export function haReport(stato: MailingStatoCampagna): boolean {
 }
 
 export function pubblicoVuoto(): MailingPubblico {
-  return { tutti: true, segmentiIds: [], tagIds: [], regole: null, esclusiSegmentiIds: [], esclusiTagIds: [] }
+  return { tutti: true, segmentiIds: [], tagIds: [], regole: null, esclusiSegmentiIds: [], esclusiTagIds: [], filtri: null }
 }
 
 export function testAbVuoto(oggetto: string | null, preheader: string | null): MailingTestAb {

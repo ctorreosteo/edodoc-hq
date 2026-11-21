@@ -205,9 +205,13 @@ public class MailingAutomazioniMotore {
 
     // ───────────────────────── Iscrizione ─────────────────────────
 
+    /** Origine delle iscrizioni fatte a mano dalla pagina: i filtri del pubblico del trigger non si applicano. */
+    public static final String ORIGINE_MANUALE = "MANUALE";
+
     /**
      * Iscrive il contatto all'automazione e lo fa partire subito. Ritorna false (senza errore) se il contatto non è
-     * ISCRITTO, se ha già un'iscrizione in corso, o se l'ha già avuta e il rientro non è consentito.
+     * ISCRITTO, se non soddisfa i filtri del pubblico del trigger (tranne le iscrizioni manuali), se ha già
+     * un'iscrizione in corso, o se l'ha già avuta e il rientro non è consentito.
      */
     public boolean iscrivi(long automazioneId, long contattoId, String origine, Map<String, Object> parametri) {
         Long iscrizioneId = tx.execute(status -> {
@@ -215,6 +219,10 @@ public class MailingAutomazioniMotore {
             MailingAutomazione a = automazioni.findById(automazioneId).orElse(null);
             MailingContatto c = contatti.findById(contattoId).orElse(null);
             if (a == null || c == null || c.getStato() != MailingContatto.Stato.ISCRITTO) {
+                return null;
+            }
+            JsonNode filtri = ORIGINE_MANUALE.equals(origine) ? null : MailingTrigger.filtri(json(a.getTriggerConfig()));
+            if (filtri != null && !segmentiService.soddisfa(contattoId, filtri)) {
                 return null;
             }
             if (!puoEntrare(Boolean.TRUE.equals(a.getRientroConsentito()),
