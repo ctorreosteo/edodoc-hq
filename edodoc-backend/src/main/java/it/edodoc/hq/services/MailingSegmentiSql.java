@@ -64,7 +64,7 @@ public final class MailingSegmentiSql {
     static final Set<String> TIPI = Set.of("PAZIENTE", "LEAD", "SENZA_SCHEDA");
     static final Set<String> STATI_PAZIENTE = Set.of("LEAD", "LISTA_ATTESA", "ATTIVO", "MANTENIMENTO", "CONCLUSO");
     static final Set<String> FONTI = Set.of("YOUTUBE", "INSTAGRAM", "MASTERCLASS", "LIBRO", "PASSAPAROLA", "SITO", "ALTRO");
-    static final Set<String> ESITI = Set.of("INTERESSATO", "CI_PENSA", "ACQUISTATO", "NON_ADATTO");
+    static final Set<String> ESITI = Set.of("INTERESSATO", "CI_PENSA", "ACQUISTATO", "RIFIUTATO", "NON_ADATTO");
     static final Set<String> TIPI_PERCORSO = Set.of("METODO_BUSSOLA", "RINNOVO", "MANTENIMENTO");
     static final Set<String> COINVOLGIMENTI = Set.of(ATTIVO, TIEPIDO, DORMIENTE, MAI);
 

@@ -29,6 +29,7 @@ export const ESITO: Record<EsitoPrenotazione, Etichetta> = {
   ACQUISTATO: { testo: "Ha acquistato", tono: "ok" },
   INTERESSATO: { testo: "Interessato", tono: "accent" },
   CI_PENSA: { testo: "Ci pensa", tono: "warn" },
+  RIFIUTATO: { testo: "Rifiutato", tono: "danger" },
   NON_ADATTO: { testo: "Non adatto", tono: "muted" },
 }
 

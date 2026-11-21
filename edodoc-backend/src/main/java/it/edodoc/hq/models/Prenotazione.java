@@ -17,7 +17,7 @@ public class Prenotazione {
 
     public enum DisdettaDa { PERSONA, INVITO }
 
-    public enum Esito { INTERESSATO, CI_PENSA, ACQUISTATO, NON_ADATTO }
+    public enum Esito { INTERESSATO, CI_PENSA, ACQUISTATO, RIFIUTATO, NON_ADATTO }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

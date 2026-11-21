@@ -202,7 +202,7 @@ export type Dieta = {
 // ── Prenotazioni dal sito ──
 export type StatoPrenotazione = "IN_PROGRAMMA" | "DA_CHIUDERE" | "SVOLTA" | "NON_PRESENTATO" | "DISDETTA" | "ANNULLATA"
 export type RispostaInvito = "IN_ATTESA" | "ACCETTATO" | "FORSE" | "RIFIUTATO"
-export type EsitoPrenotazione = "INTERESSATO" | "CI_PENSA" | "ACQUISTATO" | "NON_ADATTO"
+export type EsitoPrenotazione = "INTERESSATO" | "CI_PENSA" | "ACQUISTATO" | "RIFIUTATO" | "NON_ADATTO"
 export type Prenotazione = {
   id: number; visitaId: number; pazienteId: number; nome: string; cognome: string; email: string | null; cellulare: string | null
   obiettivo: string | null; messaggio: string | null; nuovoContatto: boolean; inizio: string; fine: string

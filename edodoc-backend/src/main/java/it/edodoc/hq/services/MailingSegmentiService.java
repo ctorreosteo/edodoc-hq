@@ -271,6 +271,7 @@ public class MailingSegmentiService {
             new MailingDto.Opzione("INTERESSATO", "Interessato"),
             new MailingDto.Opzione("CI_PENSA", "Ci pensa"),
             new MailingDto.Opzione("ACQUISTATO", "Ha acquistato"),
+            new MailingDto.Opzione("RIFIUTATO", "Ha rifiutato"),
             new MailingDto.Opzione("NON_ADATTO", "Non adatto"));
 
     /** Tipi di percorso (Percorso.Tipo), anche per i trigger. */

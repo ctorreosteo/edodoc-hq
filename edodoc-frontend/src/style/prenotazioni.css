@@ -368,6 +368,7 @@
 [data-vl] .pr-esito[aria-pressed="true"][data-tono="ok"] { border-color: var(--vl-ok-dot); background: var(--vl-ok-bg); color: var(--vl-ok-fg); }
 [data-vl] .pr-esito[aria-pressed="true"][data-tono="accent"] { border-color: var(--vl-accent); background: var(--vl-now-tint); color: var(--vl-accent-ink); }
 [data-vl] .pr-esito[aria-pressed="true"][data-tono="warn"] { border-color: var(--vl-warn-dot); background: var(--vl-warn-bg); color: var(--vl-warn-fg); }
+[data-vl] .pr-esito[aria-pressed="true"][data-tono="danger"] { border-color: var(--vl-danger-dot); background: var(--vl-danger-bg); color: var(--vl-danger-fg); }
 [data-vl] .pr-esito[aria-pressed="true"][data-tono="muted"] { border-color: var(--vl-muted-dot); background: var(--vl-muted-bg); color: var(--vl-muted-fg); }
 
 [data-vl] .pr-cronologia { position: relative; display: grid; gap: 0.9rem; margin: 0; padding: 0; list-style: none; }

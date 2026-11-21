@@ -58,7 +58,7 @@ public final class MailingTrigger {
             "MASTERCLASS", "la masterclass", "LIBRO", "il libro", "PASSAPAROLA", "passaparola", "SITO", "il sito",
             "ALTRO", "altre fonti");
     static final Map<String, String> ESITI = Map.of("INTERESSATO", "interessato", "CI_PENSA", "ci pensa",
-            "ACQUISTATO", "ha acquistato", "NON_ADATTO", "non adatto");
+            "ACQUISTATO", "ha acquistato", "RIFIUTATO", "ha rifiutato", "NON_ADATTO", "non adatto");
     static final Map<String, String> PERCORSI = Map.of("METODO_BUSSOLA", "il Metodo Bussola", "RINNOVO", "il rinnovo",
             "MANTENIMENTO", "il mantenimento");
 

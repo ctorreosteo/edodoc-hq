@@ -20,7 +20,7 @@ type Ordine = { colonna: Colonna; verso: "asc" | "desc" }
 
 const CHIAVE_FILTRI = "edodoc-prenotazioni-filtri"
 const PESO_INVITO = { ACCETTATO: 0, FORSE: 1, IN_ATTESA: 2, RIFIUTATO: 3 }
-const PESO_ESITO = { ACQUISTATO: 0, INTERESSATO: 1, CI_PENSA: 2, NON_ADATTO: 3 }
+const PESO_ESITO = { ACQUISTATO: 0, INTERESSATO: 1, CI_PENSA: 2, RIFIUTATO: 3, NON_ADATTO: 4 }
 const PESO_GOOGLE: Record<string, number> = { ERRORE: 0, DA_SINCRONIZZARE: 1, SINCRONIZZATA: 2 }
 
 function confronta(a: Prenotazione, b: Prenotazione, c: Colonna): number {

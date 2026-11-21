@@ -449,7 +449,7 @@ export type MailingDestinatarioRiga = {
 // ───────────────────────── Automazioni ─────────────────────────
 
 /**
- * parametri per tipo: NUOVO_LEAD {fonte?} · ESITO_CONOSCITIVA {esito?: INTERESSATO|CI_PENSA|ACQUISTATO|NON_ADATTO}
+ * parametri per tipo: NUOVO_LEAD {fonte?} · ESITO_CONOSCITIVA {esito?: INTERESSATO|CI_PENSA|ACQUISTATO|RIFIUTATO|NON_ADATTO}
  * VISITA_EFFETTUATA {numero?} · ACQUISTO {tipoPercorso?: METODO_BUSSOLA|RINNOVO|MANTENIMENTO} · TAG_AGGIUNTO {tagId}
  * COMPLEANNO {giorniPrima?} · INATTIVO_DA_GIORNI {giorni, includiGiaInattivi?} · ENTRATA_SEGMENTO {segmentoId}
  */

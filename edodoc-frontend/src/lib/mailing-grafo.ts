@@ -862,6 +862,7 @@ export const ETICHETTE_ESITO_CONOSCITIVA: Record<string, string> = {
   INTERESSATO: 'Interessato',
   CI_PENSA: 'Ci pensa',
   ACQUISTATO: 'Ha acquistato',
+  RIFIUTATO: 'Ha rifiutato',
   NON_ADATTO: 'Non adatto',
 }
 

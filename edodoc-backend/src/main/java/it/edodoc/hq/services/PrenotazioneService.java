@@ -306,6 +306,7 @@ public class PrenotazioneService {
             case INTERESSATO -> "interessato al percorso";
             case CI_PENSA -> "ci pensa";
             case ACQUISTATO -> "ha acquistato";
+            case RIFIUTATO -> "ha rifiutato";
             case NON_ADATTO -> "non adatto";
         };
     }
