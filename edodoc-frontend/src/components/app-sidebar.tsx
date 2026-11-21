@@ -7,6 +7,10 @@ import { useCasellaStato } from "@/hooks/use-casella-stato"
 
 type Voce = { titolo: string; url: string; icona: LucideIcon }
 
+/** Voci in ordine alfabetico; la Dashboard, pagina iniziale, resta in cima. */
+const alfabetico = (voci: Voce[]) =>
+  [...voci].sort((a, b) => (a.url === "/" ? -1 : b.url === "/" ? 1 : a.titolo.localeCompare(b.titolo, "it", { sensitivity: "base" })))
+
 const GRUPPI: { titolo: string; voci: Voce[] }[] = [
   { titolo: "Studio", voci: [
     { titolo: "Dashboard", url: "/", icona: LayoutDashboard },
@@ -32,7 +36,7 @@ const GRUPPI: { titolo: string; voci: Voce[] }[] = [
     { titolo: "Finance", url: "/finance", icona: Wallet },
     { titolo: "Impostazioni", url: "/impostazioni", icona: Settings },
   ] },
-]
+].map((gruppo) => ({ ...gruppo, voci: alfabetico(gruppo.voci) }))
 
 export function AppSidebar() {
   const { pathname } = useLocation()
