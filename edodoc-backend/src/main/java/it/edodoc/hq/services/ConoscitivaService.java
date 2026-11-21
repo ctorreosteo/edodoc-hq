@@ -112,7 +112,7 @@ public class ConoscitivaService {
     private SlotConoscitiva.Regole regole() {
         return new SlotConoscitiva.Regole(SlotConoscitiva.leggiOrari(configService.get("CONOSCITIVA_ORARI")),
                 intero("CONOSCITIVA_PREAVVISO_ORE", 12), intero("CONOSCITIVA_GIORNI_MINIMI", 2),
-                Math.min(intero("CONOSCITIVA_GIORNI", 21), 60),
+                Math.min(intero("CONOSCITIVA_GIORNI", 12), 60),
                 intero("CONOSCITIVA_MARGINE_MINUTI", 10), intero("CONOSCITIVA_MAX_AL_GIORNO", 4));
     }
 

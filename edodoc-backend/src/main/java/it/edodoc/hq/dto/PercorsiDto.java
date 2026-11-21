@@ -1,7 +1,10 @@
 package it.edodoc.hq.dto;
 
 import it.edodoc.hq.models.Percorso;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -17,7 +20,23 @@ public final class PercorsiDto {
             @NotNull(message = "Scegli il tipo di percorso") Percorso.Tipo tipo,
             @NotNull(message = "Scegli il piano di pagamento") Percorso.PianoPagamento pianoPagamento,
             @NotNull(message = "Indica la data di inizio") LocalDate dataInizio,
-            String note) {
+            String note,
+            /** Prezzo e rate su misura per questo paziente; null o vuoto = listino. Una sola rata = pagamento unico. */
+            @Valid @Size(max = 24, message = "Al massimo 24 rate") List<RataSuMisura> rate) {
+
+        /** Compatibilità: senza rate su misura (app e chiamate vecchie). */
+        public Crea(Long pazienteId, Percorso.Tipo tipo, Percorso.PianoPagamento pianoPagamento, LocalDate dataInizio, String note) {
+            this(pazienteId, tipo, pianoPagamento, dataInizio, note, null);
+        }
+    }
+
+    public record RataSuMisura(
+            @NotNull(message = "Indica l'importo di ogni rata") @DecimalMin(value = "0.01", message = "Ogni rata deve essere più di zero") BigDecimal importo,
+            @NotNull(message = "Indica la scadenza di ogni rata") LocalDate scadenza) {
+    }
+
+    /** Il piano del listino per questo paziente, da cui il dialog parte prima di personalizzarlo. */
+    public record Anteprima(BigDecimal accontoVersato, List<RataSuMisura> rate) {
     }
 
     public record Sintesi(

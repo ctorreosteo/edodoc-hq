@@ -34,6 +34,19 @@ class SlotConoscitivaTest {
     }
 
     @Test
+    void siPrenotaAlMassimoFinoAUndiciGiorniDopoDomani() {
+        // Martedì 17 novembre: domani è il 18, l'ultimo giorno è il 29 (domenica, fuori fascia), quindi venerdì 27
+        var regole = new SlotConoscitiva.Regole(SlotConoscitiva.leggiOrari("lun-ven 09:00-19:30"), 12, 2, 12, 0, 4);
+        var liberi = SlotConoscitiva.liberi(LocalDateTime.of(2026, 11, 17, 10, 0), regole, List.of(), Map.of());
+        assertThat(liberi.keySet()).first().isEqualTo(LocalDate.of(2026, 11, 19));
+        assertThat(liberi.keySet()).last().isEqualTo(LocalDate.of(2026, 11, 27));
+        // Con un sabato nelle fasce, anche il 28 e il 29 (oggi + 12) sono prenotabili, il 30 no
+        var weekend = new SlotConoscitiva.Regole(SlotConoscitiva.leggiOrari("lun-dom 09:00-19:30"), 12, 2, 12, 0, 4);
+        var tutti = SlotConoscitiva.liberi(LocalDateTime.of(2026, 11, 17, 10, 0), weekend, List.of(), Map.of());
+        assertThat(tutti.keySet()).last().isEqualTo(LocalDate.of(2026, 11, 29));
+    }
+
+    @Test
     void leggeIntervalliElenchiEFasceMultiple() {
         Map<DayOfWeek, List<SlotConoscitiva.Fascia>> o = SlotConoscitiva.leggiOrari("lun-mer 09:00-12:00 15:00-18:00; ven,sab 9:30-11:00; xyz 10-11");
         assertThat(o).containsOnlyKeys(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY);

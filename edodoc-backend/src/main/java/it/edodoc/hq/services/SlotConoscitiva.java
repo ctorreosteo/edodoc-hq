@@ -34,7 +34,10 @@ public final class SlotConoscitiva {
     public record Impegno(LocalDateTime inizio, LocalDateTime fine) {
     }
 
-    /** giorniMinimi: 0 = anche oggi, 2 = da dopodomani. giorni: fin dove si può prenotare, contando da oggi. */
+    /**
+     * Giorni contati da oggi, il giorno in cui la persona prenota. giorniMinimi: primo giorno (0 = anche oggi, 2 = da dopodomani).
+     * giorni: ultimo giorno, compreso (12 = fino a 11 giorni dopo domani).
+     */
     public record Regole(Map<DayOfWeek, List<Fascia>> orari, int preavvisoOre, int giorniMinimi, int giorni, int margineMinuti,
                          int maxAlGiorno) {
     }
@@ -92,7 +95,7 @@ public final class SlotConoscitiva {
                                                         Map<LocalDate, Integer> chiamateFissate) {
         Map<LocalDate, List<LocalTime>> giorni = new LinkedHashMap<>();
         LocalDateTime primo = adesso.plusHours(regole.preavvisoOre());
-        for (int i = Math.max(0, regole.giorniMinimi()); i < regole.giorni(); i++) {
+        for (int i = Math.max(0, regole.giorniMinimi()); i <= regole.giorni(); i++) {
             LocalDate giorno = adesso.toLocalDate().plusDays(i);
             if (chiamateFissate.getOrDefault(giorno, 0) >= regole.maxAlGiorno()) continue;
             List<LocalTime> orari = new ArrayList<>();

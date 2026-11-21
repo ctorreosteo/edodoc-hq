@@ -29,6 +29,10 @@ export type Acquisti = { percorsi: Acquisto[]; fuoriPercorso: Pagamento[] }
 
 export type Listino = { unico: number; rataPercorso: number; acconto: number; mantenimento: number; rataMantenimento: number }
 
+/** Una rata del piano: importo e scadenza (YYYY-MM-DD). */
+export type RataSuMisura = { importo: number; scadenza: string }
+export type AnteprimaPercorso = { accontoVersato: number; rate: RataSuMisura[] }
+
 export type Visita = {
   id: number; pazienteId: number; pazienteNome: string; pazienteEmail: string | null; pazienteCellulare: string | null
   percorsoId: number | null; percorsoTipo: string | null; numeroVisita: number | null; visiteTotali: number | null

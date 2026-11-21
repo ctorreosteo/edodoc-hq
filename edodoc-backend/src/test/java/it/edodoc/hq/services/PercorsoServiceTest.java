@@ -104,4 +104,28 @@ class PercorsoServiceTest {
         assertThat(acquisto.pagamenti()).hasSize(3);
         assertThat(acquisto.pagamenti().get(0).fatturato()).isTrue();
     }
+
+    @Test
+    void rateSuMisuraInOrdineDiScadenzaConLaDescrizioneDiSempre() {
+        List<PercorsoService.Rata> rate = PercorsoService.rateSuMisura(Percorso.Tipo.METODO_BUSSOLA, List.of(
+                new PercorsiDto.RataSuMisura(new BigDecimal("300"), INIZIO.plusMonths(3)),
+                new PercorsiDto.RataSuMisura(new BigDecimal("500"), INIZIO),
+                new PercorsiDto.RataSuMisura(new BigDecimal("300"), INIZIO.plusMonths(1))));
+        assertThat(rate).extracting(PercorsoService.Rata::scadenza).containsExactly(INIZIO, INIZIO.plusMonths(1), INIZIO.plusMonths(3));
+        assertThat(rate).extracting(PercorsoService.Rata::descrizione)
+                .containsExactly("Percorso 6 mesi, rata 1 di 3", "Percorso 6 mesi, rata 2 di 3", "Percorso 6 mesi, rata 3 di 3");
+        assertThat(rate).allMatch(r -> r.tipo() == Pagamento.Tipo.RATA);
+        assertThat(totale(rate)).isEqualByComparingTo("1100");
+    }
+
+    @Test
+    void unaSolaRataSuMisuraEUnPagamentoUnico() {
+        List<PercorsoService.Rata> rate = PercorsoService.rateSuMisura(Percorso.Tipo.MANTENIMENTO,
+                List.of(new PercorsiDto.RataSuMisura(new BigDecimal("450"), INIZIO)));
+        assertThat(rate).singleElement().satisfies(r -> {
+            assertThat(r.tipo()).isEqualTo(Pagamento.Tipo.MANTENIMENTO);
+            assertThat(r.descrizione()).isEqualTo("Mantenimento, pagamento unico");
+            assertThat(r.importo()).isEqualByComparingTo("450");
+        });
+    }
 }

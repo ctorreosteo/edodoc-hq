@@ -89,6 +89,44 @@ public class PercorsoService {
         return rate;
     }
 
+    /**
+     * Rate su misura: in ordine di scadenza, con la descrizione di sempre. Una sola rata è un pagamento unico.
+     * L'acconto già versato non si scala: chi personalizza scrive quanto resta da incassare.
+     */
+    public static List<Rata> rateSuMisura(Percorso.Tipo tipo, List<PercorsiDto.RataSuMisura> voci) {
+        boolean mantenimento = tipo == Percorso.Tipo.MANTENIMENTO;
+        String nome = mantenimento ? "Mantenimento" : tipo == Percorso.Tipo.RINNOVO ? "Rinnovo 6 mesi" : "Percorso 6 mesi";
+        List<PercorsiDto.RataSuMisura> ordinate = voci.stream()
+                .sorted(java.util.Comparator.comparing(PercorsiDto.RataSuMisura::scadenza)).toList();
+        if (ordinate.size() == 1) {
+            PercorsiDto.RataSuMisura unica = ordinate.get(0);
+            return List.of(new Rata(mantenimento ? Pagamento.Tipo.MANTENIMENTO : Pagamento.Tipo.UNICO,
+                    nome + ", pagamento unico", unica.importo(), unica.scadenza()));
+        }
+        List<Rata> rate = new ArrayList<>();
+        for (int i = 0; i < ordinate.size(); i++) {
+            rate.add(new Rata(Pagamento.Tipo.RATA, nome + ", rata " + (i + 1) + " di " + ordinate.size(),
+                    ordinate.get(i).importo(), ordinate.get(i).scadenza()));
+        }
+        return rate;
+    }
+
+    /** Il piano del listino per il paziente (acconto già scalato), da personalizzare nel dialog. */
+    @Transactional(readOnly = true)
+    public PercorsiDto.Anteprima anteprima(Long pazienteId, Percorso.Tipo tipo, Percorso.PianoPagamento piano, LocalDate inizio) {
+        BigDecimal acconto = pazienteId == null ? BigDecimal.ZERO
+                : accontiLiberi(pazienteId).stream().map(Pagamento::getImporto).reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<PercorsiDto.RataSuMisura> rate = calcolaRate(tipo, piano, inizio, listino(), acconto).stream()
+                .map(r -> new PercorsiDto.RataSuMisura(r.importo(), r.scadenza())).toList();
+        return new PercorsiDto.Anteprima(acconto, rate);
+    }
+
+    private List<Pagamento> accontiLiberi(Long pazienteId) {
+        return pagamentoRepository.findDelPaziente(pazienteId).stream()
+                .filter(p -> p.getTipo() == Pagamento.Tipo.ACCONTO && p.getStato() == Pagamento.Stato.PAGATO && p.getPercorso() == null)
+                .toList();
+    }
+
     @Transactional
     public PercorsiDto.Sintesi crea(PercorsiDto.Crea richiesta) {
         Paziente paziente = pazienteRepository.findByIdAndAttivoTrue(richiesta.pazienteId())
@@ -103,13 +141,16 @@ public class PercorsoService {
                     attivo.setStato(Percorso.Stato.CONCLUSO);
                 });
 
-        Percorso.PianoPagamento piano = richiesta.pianoPagamento();
-        List<Pagamento> acconti = pagamentoRepository.findDelPaziente(paziente.getId()).stream()
-                .filter(p -> p.getTipo() == Pagamento.Tipo.ACCONTO && p.getStato() == Pagamento.Stato.PAGATO && p.getPercorso() == null)
-                .toList();
+        List<Pagamento> acconti = accontiLiberi(paziente.getId());
         BigDecimal accontoVersato = acconti.stream().map(Pagamento::getImporto).reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        List<Rata> rate = calcolaRate(tipo, piano, richiesta.dataInizio(), listino(), accontoVersato);
+        boolean suMisura = richiesta.rate() != null && !richiesta.rate().isEmpty();
+        List<Rata> rate = suMisura
+                ? rateSuMisura(tipo, richiesta.rate())
+                : calcolaRate(tipo, richiesta.pianoPagamento(), richiesta.dataInizio(), listino(), accontoVersato);
+        Percorso.PianoPagamento piano = suMisura
+                ? (rate.size() == 1 ? Percorso.PianoPagamento.UNICO : Percorso.PianoPagamento.RATE)
+                : richiesta.pianoPagamento();
         BigDecimal totale = rate.stream().map(Rata::importo).reduce(accontoVersato, BigDecimal::add);
 
         Percorso percorso = new Percorso();

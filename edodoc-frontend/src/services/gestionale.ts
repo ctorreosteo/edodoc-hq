@@ -1,7 +1,7 @@
 import { api, urlApi } from "@/services/api-client"
 import type { RichiestaEmail } from "@/lib/email"
 import type {
-  Acquisti, AnteprimaFattura, BozzaEmail, CheckDettaglio, Dashboard, EmettiFattura, Fattura, Impostazioni, ListaPagamenti, Listino, Obiettivo,
+  Acquisti, AnteprimaFattura, AnteprimaPercorso, RataSuMisura, BozzaEmail, CheckDettaglio, Dashboard, EmettiFattura, Fattura, Impostazioni, ListaPagamenti, Listino, Obiettivo,
   LezioneForm, Movimento, Pagamento, Paziente, PazienteArchiviato, PazienteForm, Percorso, RigaTessera, RiepilogoFinance, RisposteCheck,
   RigaCorso, Prenotazione, DettaglioPrenotazione, StatoPrenotazione, EsitoPrenotazione, RigaDieta, Dieta, ContenutoDieta, RigaLezione, RigaModulo, Riproduzione, ScadenzaFiscale, SettimanaCheck, StatoVideo, StrutturaCorso, Task, Utente, Visita, VisitaForm,
 } from "@/types"
@@ -36,7 +36,11 @@ export const pazientiService = {
 export const percorsiService = {
   acquisti: () => api.get<Acquisti>("/percorsi"),
   listino: () => api.get<Listino>("/percorsi/listino"),
-  crea: (corpo: { pazienteId: number; tipo: string; pianoPagamento: string; dataInizio: string; note?: string | null }) =>
+  /** Il piano del listino per il paziente, con l'acconto già versato scalato: il punto di partenza da personalizzare. */
+  anteprima: (q: { pazienteId?: number; tipo: string; pianoPagamento: string; dataInizio: string }) =>
+    api.get<AnteprimaPercorso>("/percorsi/anteprima", q),
+  /** `rate` presenti = prezzo e rate su misura per questo paziente; assenti = listino. */
+  crea: (corpo: { pazienteId: number; tipo: string; pianoPagamento: string; dataInizio: string; note?: string | null; rate?: RataSuMisura[] }) =>
     api.post<Percorso>("/percorsi", corpo),
   annulla: (id: number) => api.delete<void>(`/percorsi/${id}`),
 }
