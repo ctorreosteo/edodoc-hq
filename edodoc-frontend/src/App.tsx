@@ -27,6 +27,7 @@ import VerificaFirma from "@/pages/VerificaFirma"
 import Fatture from "@/pages/Fatture"
 import Finance from "@/pages/Finance"
 import Impostazioni from "@/pages/Impostazioni"
+import Configurazione from "@/pages/Configurazione"
 import Login from "@/pages/Login"
 import Pagamenti from "@/pages/Pagamenti"
 import Obiettivi from "@/pages/Obiettivi"
@@ -37,6 +38,7 @@ import TiktokOauthCallback from "@/pages/TiktokOauthCallback"
 import { PlannerRoute } from "@/components/planner-route"
 import Prenotazioni from "@/pages/Prenotazioni"
 import Task from "@/pages/Task"
+import VideoSito from "@/pages/VideoSito"
 import Visite from "@/pages/Visite"
 import YouTube from "@/pages/YouTube"
 import YoutubeOauthCallback from "@/pages/YoutubeOauthCallback"
@@ -45,9 +47,9 @@ import { SocialRoute } from "@/components/social-route"
 
 const TITOLI: Record<string, string> = {
   "/": "Dashboard", "/obiettivi": "Obiettivi", "/pazienti": "Pazienti", "/visite": "Visite", "/discovery": "Discovery", "/calendario": "Calendario", "/check": "Check settimanale", "/email": "Email", "/email-marketing": "Email Marketing", "/task": "Task", "/corsi": "Corsi", "/diete": "Diete",
-  "/acquisti": "Acquisti", "/pagamenti": "Pagamenti", "/fatture": "Fatture", "/finance": "Finance", "/impostazioni": "Impostazioni",
+  "/acquisti": "Acquisti", "/pagamenti": "Pagamenti", "/fatture": "Fatture", "/finance": "Finance", "/impostazioni": "Impostazioni", "/configurazione": "Configurazione",
   "/planner": "Planner social", "/oauth/tiktok/callback": "Collegamento TikTok",
-  "/youtube": "YouTube", "/oauth/youtube/callback": "Collegamento YouTube", "/meta": "Meta",
+  "/youtube": "YouTube", "/oauth/youtube/callback": "Collegamento YouTube", "/meta": "Meta", "/video-sito": "Video del sito",
 }
 
 function Gestionale() {
@@ -87,6 +89,7 @@ function Gestionale() {
                 <Route path="/meta" element={<SocialRoute><Social /></SocialRoute>} />
                 <Route path="/youtube" element={<YouTube />} />
                 <Route path="/oauth/youtube/callback" element={<YoutubeOauthCallback />} />
+                <Route path="/video-sito" element={<VideoSito />} />
                 <Route path="/task" element={<Task />} />
                 <Route path="/diete" element={<Diete />} />
                 <Route path="/diete/:id" element={<Dieta />} />
@@ -97,6 +100,7 @@ function Gestionale() {
                 <Route path="/fatture" element={<Fatture />} />
                 <Route path="/finance" element={<Finance />} />
                 <Route path="/impostazioni" element={<Impostazioni />} />
+                <Route path="/configurazione" element={<Configurazione />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </main>

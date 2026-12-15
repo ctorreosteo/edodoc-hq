@@ -130,7 +130,7 @@ export function DialogImportaHtml({
 
 // ───────────────────────── Invio di prova ─────────────────────────
 
-export type ContestoProva = { oggetto?: string | null; preheader?: string | null; mittenteId?: number | null; categoriaId?: number | null }
+export type ContestoProva = { oggetto?: string | null; preheader?: string | null; mittenteId?: number | null; categoriaId?: number | null; automazioneEmailId?: number | null }
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 

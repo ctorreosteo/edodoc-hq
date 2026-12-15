@@ -71,7 +71,7 @@ export type MailingEditorProps = {
   aiDisponibile: boolean
   contestoAnteprima?: { oggetto?: string | null; preheader?: string | null }
   /** Mittente e categoria per l'invio di prova; senza, il mittente predefinito. */
-  contestoProva?: { mittenteId?: number | null; categoriaId?: number | null }
+  contestoProva?: { mittenteId?: number | null; categoriaId?: number | null; automazioneEmailId?: number | null }
   /** Facoltativo: oggetti e preheader proposti da "Scrivi con AI". */
   onSuggerimentiAi?: (s: { oggetti: string[]; preheader: string | null }) => void
 }

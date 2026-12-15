@@ -575,7 +575,7 @@ public class MailingCampagneService {
             throw new IllegalArgumentException("L'email è vuota");
         }
         MailingMittente m = mittentiService.risolvi(in.mittenteId());
-        MailingComposizioneService.Sorgente s = new MailingComposizioneService.Sorgente(null, null, null,
+        MailingComposizioneService.Sorgente s = new MailingComposizioneService.Sorgente(null, in.automazioneEmailId(), null,
                 in.categoriaId(), StringUtils.hasText(in.oggetto()) ? in.oggetto().trim() : null, in.preheader(),
                 in.html(), null);
         for (String indirizzo : indirizzi) {

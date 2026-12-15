@@ -24,7 +24,7 @@ import java.util.Map;
 
 /**
  * Agganci del gestionale all'Email Marketing: PazienteService, ConoscitivaService (prenotazione dal sito),
- * VisitaService, PrenotazioneService (esito della chiamata) e PercorsoService.
+ * VisitaService, PrenotazioneService (esito della chiamata), PercorsoService ed EbookService (ebook dal sito).
  *
  * <p>I metodi pubblici sono chiamati dal gestionale e non bloccano mai: pubblicano un {@link Aggancio} e tornano.
  * Il lavoro vero (contatto, tag di sistema, eventi per le automazioni, conversioni) gira dopo il commit della
@@ -46,6 +46,10 @@ public class MailingEventiGestionaleService {
     static final String VISITA_EFFETTUATA = "VISITA_EFFETTUATA";
     static final String ESITO_CONOSCITIVA = "ESITO_CONOSCITIVA";
     static final String PERCORSO_CREATO = "PERCORSO_CREATO";
+    static final String EBOOK_RICHIESTO = "EBOOK_RICHIESTO";
+    /** Fonte di NUOVO_LEAD per chi chiede l'ebook: la stessa del paziente arrivato dal libro, così un filtro vale per entrambi. */
+    static final String FONTE_LEAD_EBOOK = "LIBRO";
+    static final String MASTERCLASS_RICHIESTA = "MASTERCLASS_RICHIESTA";
 
     private final ApplicationEventPublisher publisher;
     private final MailingContattiService contattiService;
@@ -106,6 +110,20 @@ public class MailingEventiGestionaleService {
         accoda(PERCORSO_CREATO, percorsoId);
     }
 
+    /**
+     * Ebook chiesto dal sito: contatto (nuovo o esistente), tag EBOOK e NUOVO_LEAD con fonte LIBRO, anche per un
+     * contatto che c'era già: il libro lo consegna l'automazione che parte da lì. Il collegamento al contatto si scrive
+     * anche sulla richiesta.
+     */
+    public void ebookRichiesto(Long richiestaId) {
+        accoda(EBOOK_RICHIESTO, richiestaId);
+    }
+
+    /** Masterclass chiesta dal sito: contatto, tag MASTERCLASS e NUOVO_LEAD con fonte MASTERCLASS, come per l'ebook. */
+    public void masterclassRichiesta(Long richiestaId) {
+        accoda(MASTERCLASS_RICHIESTA, richiestaId);
+    }
+
     private void accoda(String tipo, Long id) {
         if (id == null) {
             return;
@@ -131,6 +149,8 @@ public class MailingEventiGestionaleService {
                     case VISITA_EFFETTUATA -> visitaEffettuataOra(a.id());
                     case ESITO_CONOSCITIVA -> esitoOra(a.id());
                     case PERCORSO_CREATO -> percorsoOra(a.id());
+                    case EBOOK_RICHIESTO -> ebookOra(a.id());
+                    case MASTERCLASS_RICHIESTA -> masterclassOra(a.id());
                     default -> logger.warn("Mailing: aggancio sconosciuto {}", a.tipo());
                 }
             });
@@ -250,6 +270,50 @@ public class MailingEventiGestionaleService {
         par.put("importo", importo);
         pubblica(MailingEventoGestionale.ACQUISTO, c, par);
         registraConversione(c, pazienteId, MailingEvento.Tipo.CONVERSIONE_ACQUISTO, percorsoId, importo);
+    }
+
+    private void ebookOra(long richiestaId) {
+        List<Map<String, Object>> righe = jdbc.queryForList("SELECT nome, email FROM ebook_richieste WHERE id = :id",
+                Map.of("id", richiestaId));
+        if (righe.isEmpty()) {
+            return;
+        }
+        MailingContattiService.ContattoEbook esito = contattiService.assicuraPerEbook(
+                (String) righe.get(0).get("email"), (String) righe.get(0).get("nome"));
+        if (esito == null) {
+            return;
+        }
+        MailingContatto c = esito.contatto();
+        jdbc.update("UPDATE ebook_richieste SET contatto_id = :contatto WHERE id = :id",
+                Map.of("contatto", c.getId(), "id", richiestaId));
+        contattiService.aggiungiTag(c.getId(), MailingContattiService.TAG_EBOOK, true, null);
+        // Sempre, non solo per i contatti nuovi: chi aveva già chiesto la masterclass deve ricevere comunque il libro.
+        // Le ripetizioni le ferma l'automazione stessa (rientro non consentito).
+        Map<String, Object> par = new HashMap<>();
+        par.put("fonte", FONTE_LEAD_EBOOK);
+        pubblica(MailingEventoGestionale.NUOVO_LEAD, c, par);
+    }
+
+    private void masterclassOra(long richiestaId) {
+        List<Map<String, Object>> righe = jdbc.queryForList(
+                "SELECT nome, cognome, email FROM masterclass_richieste WHERE id = :id", Map.of("id", richiestaId));
+        if (righe.isEmpty()) {
+            return;
+        }
+        Map<String, Object> r = righe.get(0);
+        MailingContattiService.ContattoEbook esito = contattiService.assicuraPerMasterclass(
+                (String) r.get("email"), (String) r.get("nome"), (String) r.get("cognome"));
+        if (esito == null) {
+            return;
+        }
+        MailingContatto c = esito.contatto();
+        jdbc.update("UPDATE masterclass_richieste SET contatto_id = :contatto WHERE id = :id",
+                Map.of("contatto", c.getId(), "id", richiestaId));
+        contattiService.aggiungiTag(c.getId(), MailingContattiService.TAG_MASTERCLASS, true, null);
+        // Come per l'ebook: anche chi c'era già riceve il video, che consegna l'automazione.
+        Map<String, Object> par = new HashMap<>();
+        par.put("fonte", MailingContattiService.FONTE_MASTERCLASS);
+        pubblica(MailingEventoGestionale.NUOVO_LEAD, c, par);
     }
 
     // ═════════════════════════ Conversioni ═════════════════════════

@@ -491,6 +491,9 @@ export type MailingAutomazioneRiga = {
   aggiornatoIl: string | null;
 };
 
+/** File allegato a un'email di automazione (senza contenuto). */
+export type MailingAllegatoEmail = { id: number; nome: string; contentType: string; dimensione: number }
+
 export type MailingAutomazioneEmail = {
   id: number;
   nome: string | null;
@@ -766,6 +769,8 @@ export const mailingService = {
     mittenteId?: number | null;
     categoriaId?: number | null;
     contattoAnteprimaId?: number | null;
+    /** La prova di un'email di automazione parte con i suoi allegati. */
+    automazioneEmailId?: number | null;
   }) => api.post<null>('/mailing/prova', prova),
   controlli: (campagnaId: number) => api.post<MailingControlli>(`/mailing/campagne/${id(campagnaId)}/controlli`),
   avviaInvio: (campagnaId: number, programmataIl?: string | null) =>
@@ -791,6 +796,14 @@ export const mailingService = {
     api.put<MailingAutomazioneEmail>(`/mailing/automazioni/${id(automazioneId)}/email/${id(emailId)}`, input),
   eliminaEmailAutomazione: (automazioneId: number, emailId: number) =>
     api.delete<null>(`/mailing/automazioni/${id(automazioneId)}/email/${id(emailId)}`),
+  allegatiEmail: (automazioneId: number, emailId: number) =>
+    api.get<MailingAllegatoEmail[]>(`/mailing/automazioni/${id(automazioneId)}/email/${id(emailId)}/allegati`),
+  caricaAllegatoEmail: (automazioneId: number, emailId: number, file: File) =>
+    api.post<MailingAllegatoEmail[]>(`/mailing/automazioni/${id(automazioneId)}/email/${id(emailId)}/allegati`, multipart({}, file)),
+  eliminaAllegatoEmail: (automazioneId: number, emailId: number, allegatoId: number) =>
+    api.delete<MailingAllegatoEmail[]>(`/mailing/automazioni/${id(automazioneId)}/email/${id(emailId)}/allegati/${id(allegatoId)}`),
+  scaricaAllegatoEmail: (automazioneId: number, emailId: number, allegatoId: number) =>
+    api.blob(`/mailing/automazioni/${id(automazioneId)}/email/${id(emailId)}/allegati/${id(allegatoId)}/file`),
   attivaAutomazione: (automazioneId: number) => api.post<MailingAutomazione>(`/mailing/automazioni/${id(automazioneId)}/attiva`),
   pausaAutomazione: (automazioneId: number) => api.post<MailingAutomazione>(`/mailing/automazioni/${id(automazioneId)}/pausa`),
   iscriviAutomazione: (automazioneId: number, contattoIds: number[]) =>

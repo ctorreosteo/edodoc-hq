@@ -1,4 +1,4 @@
-import { Mail, MailPlus, Banknote, CalendarCheck2, CalendarDays, CalendarRange, ClipboardCheck, FileText, GraduationCap, LayoutDashboard, ListChecks, LogOut, Megaphone, Salad, Settings, ShoppingBag, Target, Users, Wallet, Youtube, Instagram, type LucideIcon } from "lucide-react"
+import { Mail, MailPlus, Banknote, CalendarCheck2, CalendarDays, CalendarRange, ClipboardCheck, FileText, Film, GraduationCap, LayoutDashboard, ListChecks, LogOut, Megaphone, Salad, Settings, ShoppingBag, SlidersHorizontal, Target, Users, Wallet, Youtube, Instagram, type LucideIcon } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 import { Sidebar, SidebarContent, useSidebar } from "@/components/ui/sidebar"
 import { Logo } from "@/components/logo"
@@ -26,6 +26,7 @@ const GRUPPI: { titolo: string; voci: Voce[] }[] = [
     { titolo: "Planner social", url: "/planner", icona: Megaphone },
     { titolo: "Meta", url: "/meta", icona: Instagram },
     { titolo: "YouTube", url: "/youtube", icona: Youtube },
+    { titolo: "Video del sito", url: "/video-sito", icona: Film },
     { titolo: "Task", url: "/task", icona: ListChecks },
     { titolo: "Corsi", url: "/corsi", icona: GraduationCap },
   ] },
@@ -35,6 +36,7 @@ const GRUPPI: { titolo: string; voci: Voce[] }[] = [
     { titolo: "Fatture", url: "/fatture", icona: FileText },
     { titolo: "Finance", url: "/finance", icona: Wallet },
     { titolo: "Impostazioni", url: "/impostazioni", icona: Settings },
+    { titolo: "Configurazione", url: "/configurazione", icona: SlidersHorizontal },
   ] },
 ].map((gruppo) => ({ ...gruppo, voci: alfabetico(gruppo.voci) }))
 

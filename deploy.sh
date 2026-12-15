@@ -36,6 +36,7 @@ echo "=== Backend (Cloud Run, $region) ==="
   cd "$root/edodoc-backend"
   # --update e non --set: restano le variabili aggiunte dopo, come quelle di Cloudflare.
   # CPU sempre attiva e un'istanza minima: i job pianificati devono girare anche senza richieste.
+  # Al massimo 2 istanze con 5 connessioni ciascuna: il database db-f1-micro accetta 25 connessioni.
   # LOGGING_FILE_NAME vuoto: su Cloud Run il disco è in memoria, i log vanno su Cloud Logging.
   # GOOGLE_SENZA_CHIAVE: l'organizzazione vieta le chiavi, la delega Google la firma IAM.
   # CORS: anche il sito edodoc.it, che prenota la chiamata conoscitiva su /api/pubblico.
@@ -48,10 +49,10 @@ echo "=== Backend (Cloud Run, $region) ==="
       --port 8081 \
       --memory 1Gi \
       --min-instances 1 \
-      --max-instances 3 \
+      --max-instances 2 \
       --no-cpu-throttling \
       --cpu-boost \
-      --update-env-vars "^|^SPRING_DATASOURCE_URL=jdbc:postgresql:///edodochq?cloudSqlInstance=$project:$region:edodoc-db&socketFactory=com.google.cloud.sql.postgres.SocketFactory|DB_USERNAME=edodoc|ADMIN_EMAIL=edoardo@edodoc.it|CORS_ALLOWED_ORIGINS=https://hq.edodoc.it,$site,https://$project.firebaseapp.com,https://www.edodoc.it,https://edodoc.it,https://edodoc-sito.web.app,https://edodoc-sito.firebaseapp.com|LOGGING_FILE_NAME=|GOOGLE_SENZA_CHIAVE=true|APP_PROVA_DOTTORE_EMAIL=prova.dottore@edodoc.it|APP_PROVA_PAZIENTE_EMAIL=prova.paziente@edodoc.it|APP_PROVA_DOTTORE_PASSWORD=test|APP_PROVA_PAZIENTE_PASSWORD=test" \
+      --update-env-vars "^|^SPRING_DATASOURCE_URL=jdbc:postgresql:///edodochq?cloudSqlInstance=$project:$region:edodoc-db&socketFactory=com.google.cloud.sql.postgres.SocketFactory|DB_USERNAME=edodoc|ADMIN_EMAIL=edoardo@edodoc.it|CORS_ALLOWED_ORIGINS=https://hq.edodoc.it,$site,https://$project.firebaseapp.com,https://www.edodoc.it,https://edodoc.it,https://edodoc-sito.web.app,https://edodoc-sito.firebaseapp.com|LOGGING_FILE_NAME=|GOOGLE_SENZA_CHIAVE=true|SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=5|APP_PROVA_DOTTORE_EMAIL=prova.dottore@edodoc.it|APP_PROVA_PAZIENTE_EMAIL=prova.paziente@edodoc.it|APP_PROVA_DOTTORE_PASSWORD=test|APP_PROVA_PAZIENTE_PASSWORD=test" \
       --update-secrets "DB_PASSWORD=edodoc-db-password:latest,JWT_SECRET=edodoc-jwt-secret:latest,ADMIN_PASSWORD=edodoc-admin-password:latest" \
       --quiet
 )

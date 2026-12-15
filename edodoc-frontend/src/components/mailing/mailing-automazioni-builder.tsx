@@ -809,6 +809,7 @@ function BuilderCaricato({
         contesto={contesto}
         oggettiEmail={oggettiEmail}
         contestoProva={{ mittenteId: bozza.mittenteId, categoriaId: bozza.categoriaId }}
+        automazioneId={id}
         onConfig={(config, unisci) => modificaGrafo((g) => ({ ...g, nodi: g.nodi.map((n) => (n.id === nodoSel.id ? { ...n, config } : n)) }), unisci ? `${nodoSel.id}:${unisci}` : undefined)}
         onEmail={(campi) => {
           if (e) modificaEmail(e.id, campi)
@@ -1032,6 +1033,7 @@ function BuilderCaricato({
       {editorNodo && emailEditor ? (
         <EditorEmailAutomazione
           key={emailEditor.id}
+          automazioneId={id}
           email={emailEditor}
           numero={numeri.get(editorNodo) ?? 0}
           aiDisponibile={stato.aiDisponibile}

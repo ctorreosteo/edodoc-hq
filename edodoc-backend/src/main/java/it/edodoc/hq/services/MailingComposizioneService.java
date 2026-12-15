@@ -85,6 +85,14 @@ public class MailingComposizioneService {
     /** Impronta degli URL già salvati in mailing_link per messaggio ("c:12", "a:7"): si riscrive solo se cambiano. */
     private final Map<String, Integer> linkSalvati = new ConcurrentHashMap<>();
 
+    /** Iniettato con il setter: i test costruiscono il servizio senza, e allora i messaggi non hanno allegati. */
+    private MailingAllegatiService allegatiService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setAllegatiService(MailingAllegatiService allegatiService) {
+        this.allegatiService = allegatiService;
+    }
+
     public MailingComposizioneService(NamedParameterJdbcTemplate jdbc, MailingConfigService config,
                                       MailingCampagnaRepository campagnaRepository,
                                       MailingAutomazioneEmailRepository automazioneEmailRepository,
@@ -189,7 +197,8 @@ public class MailingComposizioneService {
         String messageId = nuovoMessageId(token, mittente.getEmail());
         Map<String, String> header = headerTracciati(base, token, mittente.getEmail(),
                 s.campagnaId() != null ? "c" + s.campagnaId() : "a" + s.automazioneId());
-        MimeMessage mime = costruisciMime(mittente, d.email(), nomeCompleto(d), oggetto, h.html(), messageId, header);
+        MimeMessage mime = costruisciMime(mittente, d.email(), nomeCompleto(d), oggetto, h.html(), messageId, header,
+                allegati(s.automazioneEmailId()));
         return new Composto(mime, messageId, oggetto, h.html());
     }
 
@@ -222,7 +231,7 @@ public class MailingComposizioneService {
         String oggetto = PREFISSO_TEST + sostituisci(Objects.requireNonNullElse(s.oggetto(), "(senza oggetto)"), valori, false);
         String messageId = nuovoMessageId(MailingToken.nuovo(12), mittente.getEmail());
         MimeMessage mime = costruisciMime(mittente, destinatario, null, oggetto, h.html(), messageId,
-                Map.of("X-Mailing-Test", "1"));
+                Map.of("X-Mailing-Test", "1"), allegati(s.automazioneEmailId()));
         return new Composto(mime, messageId, oggetto, h.html());
     }
 
@@ -481,6 +490,18 @@ public class MailingComposizioneService {
 
     static MimeMessage costruisciMime(MailingMittente mittente, String destinatario, String nomeDestinatario,
                                       String oggetto, String html, String messageId, Map<String, String> header) {
+        return costruisciMime(mittente, destinatario, nomeDestinatario, oggetto, html, messageId, header, List.of());
+    }
+
+    /** Allegati dell'email di automazione da cui nasce il messaggio (nessuno per le campagne). */
+    private List<MailingAllegatiService.File> allegati(Long automazioneEmailId) {
+        return allegatiService != null ? allegatiService.perInvio(automazioneEmailId) : List.of();
+    }
+
+    /** Con allegati il messaggio diventa multipart/mixed: prima testo e HTML (alternative), poi i file. */
+    static MimeMessage costruisciMime(MailingMittente mittente, String destinatario, String nomeDestinatario,
+                                      String oggetto, String html, String messageId, Map<String, String> header,
+                                      List<MailingAllegatiService.File> allegati) {
         try {
             MimeMessage msg = new MessaggioMailing(Session.getInstance(new Properties()), messageId);
             msg.setFrom(new InternetAddress(mittente.getEmail(), mittente.getNomeVisualizzato(), "UTF-8"));
@@ -505,7 +526,23 @@ public class MailingComposizioneService {
             MimeMultipart alternative = new MimeMultipart("alternative");
             alternative.addBodyPart(parteTesto);
             alternative.addBodyPart(parteHtml);
-            msg.setContent(alternative);
+            if (allegati == null || allegati.isEmpty()) {
+                msg.setContent(alternative);
+            } else {
+                MimeMultipart misto = new MimeMultipart("mixed");
+                MimeBodyPart corpo = new MimeBodyPart();
+                corpo.setContent(alternative);
+                misto.addBodyPart(corpo);
+                for (MailingAllegatiService.File f : allegati) {
+                    MimeBodyPart parte = new MimeBodyPart();
+                    parte.setDataHandler(new jakarta.activation.DataHandler(
+                            new jakarta.mail.util.ByteArrayDataSource(f.contenuto(), f.contentType())));
+                    parte.setFileName(jakarta.mail.internet.MimeUtility.encodeText(f.nome(), "UTF-8", null));
+                    parte.setDisposition(jakarta.mail.Part.ATTACHMENT);
+                    misto.addBodyPart(parte);
+                }
+                msg.setContent(misto);
+            }
             msg.saveChanges();
             return msg;
         } catch (MessagingException | UnsupportedEncodingException e) {

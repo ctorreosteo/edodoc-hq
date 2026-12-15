@@ -57,6 +57,7 @@ import { MailingCostruttoreRegole, contaCondizioni, regoleValide, regoleVuote } 
 import { descriviFiltriIngresso } from './mailing-regole-logica'
 import { Interruttore } from './mailing-ui'
 import { AzioniEmail, DialogImportaHtml } from './mailing-editor-strumenti'
+import { AllegatiEmail } from './mailing-allegati-email'
 import { toast } from '@/lib/toast'
 import { ICONA_TRIGGER, META_NODO } from './mailing-automazioni-meta'
 import { dataBreve, formatEuro, formatNumero, formatPercentuale, tempoFa, useColoriMailing } from './mailing-utils'
@@ -279,6 +280,8 @@ type PropsNodo = {
   oggettiEmail: Map<string, string>
   /** Mittente e categoria dell'automazione, per l'invio di prova. */
   contestoProva: { mittenteId: number | null; categoriaId: number | null }
+  /** Per gli allegati dell'email del passo. */
+  automazioneId: number
   onConfig: (config: Record<string, unknown>, unisci?: string) => void
   onEmail: (campi: { oggetto?: string; preheader?: string | null }) => void
   onApriEditor: () => void
@@ -357,8 +360,9 @@ export function PannelloNodo(p: PropsNodo) {
           </div>
           <div className="ml-azioni-email">
             <PulsanteImportaHtml haContenuto={!!e?.html} disabilitato={p.emailInCreazione} onImporta={p.onImportaHtml} />
-            <AzioniEmail html={e?.html} contesto={{ oggetto: e?.oggetto, preheader: e?.preheader, ...p.contestoProva }} />
+            <AzioniEmail html={e?.html} contesto={{ oggetto: e?.oggetto, preheader: e?.preheader, ...p.contestoProva, automazioneEmailId: e?.id ?? null }} />
           </div>
+          {e ? <AllegatiEmail automazioneId={p.automazioneId} emailId={e.id} compatto /> : null}
         </>
       )
       break

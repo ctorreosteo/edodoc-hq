@@ -2465,3 +2465,79 @@
 [data-vl-page="mailing"] .ml-au-el-tipo .ml-au-versioni {
   margin-left: 0.4rem;
 }
+
+/* ── Allegati dell'email (editor e pannello del passo) ── */
+[data-vl-page="mailing"] .ml-au-editor-allegati {
+  position: relative;
+  z-index: 2;
+  padding: 0.5rem 1rem;
+  background: var(--ml-au-pannello);
+  box-shadow: 0 1px 0 var(--ml-bordo);
+}
+
+[data-vl-page="mailing"] .ml-allegati {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.6rem;
+}
+
+[data-vl-page="mailing"] .ml-allegati[data-compatto] {
+  margin-top: 0.85rem;
+}
+
+[data-vl-page="mailing"] .ml-allegati .ml-etichetta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+[data-vl-page="mailing"] .ml-allegato {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.2rem 0.3rem 0.2rem 0.6rem;
+  border: 1px solid var(--ml-bordo);
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+[data-vl-page="mailing"] .ml-allegato-nome {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+[data-vl-page="mailing"] .ml-allegato-nome:hover {
+  text-decoration: underline;
+}
+
+[data-vl-page="mailing"] .ml-allegato small {
+  opacity: 0.6;
+  white-space: nowrap;
+}
+
+[data-vl-page="mailing"] .ml-allegato-via {
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+}
+
+[data-vl-page="mailing"] .ml-allegato-via:hover {
+  background: var(--ml-bordo);
+}
+
+[data-vl-page="mailing"] .ml-allegati-aggiungi {
+  min-height: 1.9rem;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.8rem;
+}

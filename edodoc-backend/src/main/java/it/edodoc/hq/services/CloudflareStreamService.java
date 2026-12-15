@@ -70,6 +70,15 @@ public class CloudflareStreamService {
 
     /** nome finisce nei metadati su Cloudflare: è il titolo della lezione, mai un dato del paziente. */
     public UploadTus creaUpload(long dimensioneBytes, String nome) {
+        return creaUpload(dimensioneBytes, nome, true);
+    }
+
+    /** Video del sito: li guarda chiunque, quindi senza URL firmati. */
+    public UploadTus creaUploadPubblico(long dimensioneBytes, String nome) {
+        return creaUpload(dimensioneBytes, nome, false);
+    }
+
+    private UploadTus creaUpload(long dimensioneBytes, String nome, boolean firmati) {
         richiediAttivo();
         if (dimensioneBytes > DIMENSIONE_MASSIMA) {
             throw new IllegalArgumentException("Il video è troppo grande (massimo 30 GB)");
@@ -78,7 +87,7 @@ public class CloudflareStreamService {
             var risposta = client.post().uri("/accounts/{account}/stream?direct_user=true", accountId)
                     .header("Tus-Resumable", "1.0.0")
                     .header("Upload-Length", Long.toString(dimensioneBytes))
-                    .header("Upload-Metadata", metadati(nome))
+                    .header("Upload-Metadata", metadati(nome, firmati))
                     .retrieve().toBodilessEntity();
             String url = risposta.getHeaders().getFirst(HttpHeaders.LOCATION);
             String uid = risposta.getHeaders().getFirst("stream-media-id");
@@ -165,9 +174,9 @@ public class CloudflareStreamService {
     }
 
     /** Formato tus: chiave, spazio, valore in base64. requiresignedurls non ha valore. */
-    private static String metadati(String nome) {
+    static String metadati(String nome, boolean firmati) {
         return "maxDurationSeconds " + base64(Integer.toString(DURATA_MASSIMA_SECONDI))
-                + ",requiresignedurls"
+                + (firmati ? ",requiresignedurls" : "")
                 + (nome != null && !nome.isBlank() ? ",name " + base64(nome.trim()) : "");
     }
 

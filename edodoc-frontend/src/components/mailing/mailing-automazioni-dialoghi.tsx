@@ -12,6 +12,7 @@ import {
 import { documentoDaHtml, documentoVuoto, normalizzaDocumento } from '@/lib/mailing-render'
 import { MailingDialog } from './mailing-dialog'
 import { MailingEditor } from './mailing-editor'
+import { AllegatiEmail } from './mailing-allegati-email'
 import { nomeContatto, iniziali, tintaPer, formatNumero } from './mailing-utils'
 
 /* Finestre del builder: iscrizione manuale dei contatti, editor a tutto schermo del contenuto di un'email. */
@@ -144,6 +145,7 @@ function documentoIniziale(e: MailingAutomazioneEmail): MailingDocumento {
 }
 
 export function EditorEmailAutomazione({
+  automazioneId,
   email,
   numero,
   aiDisponibile,
@@ -153,6 +155,7 @@ export function EditorEmailAutomazione({
   onOggetto,
   onChiudi,
 }: {
+  automazioneId: number
   email: MailingAutomazioneEmail
   numero: number
   aiDisponibile: boolean
@@ -196,12 +199,15 @@ export function EditorEmailAutomazione({
           <Check className="size-4" aria-hidden /> Fatto
         </button>
       </div>
+      <div className="ml-au-editor-allegati">
+        <AllegatiEmail automazioneId={automazioneId} emailId={email.id} />
+      </div>
       <div className="ml-au-editor-corpo">
         <MailingEditor
           documento={doc}
           aiDisponibile={aiDisponibile}
           contestoAnteprima={{ oggetto: email.oggetto, preheader: email.preheader }}
-          contestoProva={contestoProva}
+          contestoProva={{ ...contestoProva, automazioneEmailId: email.id }}
           onSuggerimentiAi={(s) => {
             if (!email.oggetto?.trim() && s.oggetti[0]) onOggetto(s.oggetti[0])
           }}

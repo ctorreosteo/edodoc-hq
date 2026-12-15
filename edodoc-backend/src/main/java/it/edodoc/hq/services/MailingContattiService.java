@@ -89,6 +89,14 @@ public class MailingContattiService {
     static final String FONTE_GESTIONALE = "GESTIONALE";
     static final String FONTE_IMPORT = "IMPORT_CSV";
     static final String FONTE_MANUALE = "MANUALE";
+    static final String FONTE_EBOOK = "EBOOK";
+    /** Tag di sistema di chi ha chiesto l'ebook gratuito dal sito. */
+    public static final String TAG_EBOOK = "EBOOK";
+    static final int LOCK_EBOOK = 0x45424F4B;
+    static final String FONTE_MASTERCLASS = "MASTERCLASS";
+    /** Tag di sistema di chi ha chiesto la masterclass gratuita dal sito. */
+    public static final String TAG_MASTERCLASS = "MASTERCLASS";
+    static final int LOCK_MASTERCLASS = 0x4D415354;
 
     static final Set<MailingContatto.Stato> STATI_BLOCCATI = Set.of(
             MailingContatto.Stato.DISISCRITTO, MailingContatto.Stato.RIMBALZATO, MailingContatto.Stato.SEGNALATO_SPAM);
@@ -219,6 +227,58 @@ public class MailingContattiService {
                     .ifPresent(t -> contattoTagRepository.deleteByContattoIdAndTagId(contattoId, t.getId()));
         }
         return c;
+    }
+
+    /** Contatto di chi ha chiesto l'ebook dal sito; {@code nuovo} se è nato adesso. */
+    public record ContattoEbook(MailingContatto contatto, boolean nuovo) {
+    }
+
+    /**
+     * Crea il contatto di chi ha chiesto l'ebook (ISCRITTO, base CONSENSO: il modulo dice che riceverà anche le email,
+     * fonte EBOOK) o completa il nome di quello che c'è già, senza mai cambiarne lo stato: un disiscritto resta tale.
+     * Null se l'email non è valida per l'invio.
+     */
+    @Transactional
+    public ContattoEbook assicuraPerEbook(String emailGrezza, String nome) {
+        return assicuraDaSito(emailGrezza, nome, null, FONTE_EBOOK, LOCK_EBOOK);
+    }
+
+    /** Come {@link #assicuraPerEbook}, per chi chiede la masterclass dal sito (fonte MASTERCLASS, anche il cognome). */
+    public ContattoEbook assicuraPerMasterclass(String emailGrezza, String nome, String cognome) {
+        return assicuraDaSito(emailGrezza, nome, cognome, FONTE_MASTERCLASS, LOCK_MASTERCLASS);
+    }
+
+    private ContattoEbook assicuraDaSito(String emailGrezza, String nome, String cognome, String fonte, int lock) {
+        String email = MailingCsv.normalizzaEmail(emailGrezza);
+        if (email == null) {
+            return null;
+        }
+        // Due richieste ravvicinate della stessa email (doppio clic) non si scontrano sull'indice unico
+        jdbc.queryForObject("SELECT CAST(pg_advisory_xact_lock(:chiave, hashtext(:email)) AS text)",
+                new MapSqlParameterSource("chiave", lock).addValue("email", email), String.class);
+        Optional<MailingContatto> esistente = contattoRepository.findByEmailIgnoreCase(email);
+        if (esistente.isPresent()) {
+            MailingContatto c = esistente.get();
+            if (completaNome(c, nome, cognome)) {
+                c.setAggiornatoIl(MailingTempo.adesso());
+                c = contattoRepository.save(c);
+            }
+            return new ContattoEbook(c, false);
+        }
+        MailingContatto c = contattoRepository.save(MailingContatto.builder()
+                .email(email)
+                .nome(breve(nome, 120))
+                .cognome(StringUtils.hasText(cognome) ? breve(cognome, 120) : null)
+                .stato(MailingContatto.Stato.ISCRITTO)
+                .baseGiuridica(MailingContatto.BaseGiuridica.CONSENSO)
+                .consensoIl(MailingTempo.adesso())
+                .fonte(fonte)
+                .token(MailingToken.nuovo(MailingToken.CONTATTO))
+                .creatoIl(MailingTempo.adesso())
+                .build());
+        collegaPerEmail(c);
+        pubblica(MailingEventoGestionale.ISCRIZIONE, c, Map.of("origine", fonte));
+        return new ContattoEbook(c, true);
     }
 
     @Transactional(readOnly = true)

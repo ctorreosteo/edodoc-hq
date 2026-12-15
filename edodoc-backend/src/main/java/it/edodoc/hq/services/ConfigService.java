@@ -52,6 +52,11 @@ public class ConfigService {
         return new BigDecimal(valore);
     }
 
+    /** Scritta dal sistema: non si mostra in Impostazioni e non si cambia a mano. */
+    public static boolean isDiSistema(String chiave) {
+        return SOLO_SISTEMA.contains(chiave);
+    }
+
     @Transactional(readOnly = true)
     public List<Config> modificabili() {
         return configRepository.findAll(org.springframework.data.domain.Sort.by("chiave")).stream()

@@ -5,6 +5,7 @@ import it.edodoc.hq.dto.ApiResponseDto;
 import it.edodoc.hq.jobs.MailingAutomazioniJob;
 import it.edodoc.hq.security.UtenteDetails;
 import it.edodoc.hq.services.MailingAiService;
+import it.edodoc.hq.services.MailingAllegatiService;
 import it.edodoc.hq.services.MailingAutomazioniService;
 import it.edodoc.hq.services.MailingConfigService;
 import org.springframework.http.ResponseEntity;
@@ -34,13 +35,16 @@ public class MailingAutomazioniController {
     private final MailingAiService ai;
     private final MailingConfigService config;
     private final MailingAutomazioniJob job;
+    private final MailingAllegatiService allegati;
 
     public MailingAutomazioniController(MailingAutomazioniService automazioni, MailingAiService ai,
-                                        MailingConfigService config, MailingAutomazioniJob job) {
+                                        MailingConfigService config, MailingAutomazioniJob job,
+                                        MailingAllegatiService allegati) {
         this.automazioni = automazioni;
         this.ai = ai;
         this.config = config;
         this.job = job;
+        this.allegati = allegati;
     }
 
     private static <T> ResponseEntity<ApiResponseDto<T>> ok(String messaggio, T dati) {
@@ -101,6 +105,43 @@ public class MailingAutomazioniController {
     public ResponseEntity<ApiResponseDto<Void>> eliminaEmail(@PathVariable long id, @PathVariable long emailId) {
         automazioni.eliminaEmail(id, emailId);
         return ok("Email eliminata", null);
+    }
+
+    // ── Allegati delle email ──
+
+    @GetMapping("/automazioni/{id}/email/{emailId}/allegati")
+    public ResponseEntity<ApiResponseDto<List<MailingDto.AllegatoEmail>>> allegati(@PathVariable long id, @PathVariable long emailId) {
+        return ResponseEntity.ok(ApiResponseDto.success(allegati.elenco(id, emailId)));
+    }
+
+    @PostMapping(value = "/automazioni/{id}/email/{emailId}/allegati", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponseDto<List<MailingDto.AllegatoEmail>>> caricaAllegato(@PathVariable long id, @PathVariable long emailId,
+                                                                                   @org.springframework.web.bind.annotation.RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        return ResponseEntity.ok(ApiResponseDto.success("Allegato caricato", allegati.carica(id, emailId, file)));
+    }
+
+    @GetMapping("/automazioni/{id}/email/{emailId}/allegati/{allegatoId}/file")
+    public ResponseEntity<byte[]> scaricaAllegato(@PathVariable long id, @PathVariable long emailId, @PathVariable long allegatoId) {
+        MailingAllegatiService.File f = allegati.scarica(id, emailId, allegatoId);
+        org.springframework.http.MediaType tipo;
+        try {
+            tipo = org.springframework.http.MediaType.parseMediaType(f.contentType());
+        } catch (Exception e) {
+            tipo = org.springframework.http.MediaType.APPLICATION_OCTET_STREAM;
+        }
+        return ResponseEntity.ok()
+                .contentType(tipo)
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, org.springframework.http.ContentDisposition.attachment()
+                        .filename(f.nome(), java.nio.charset.StandardCharsets.UTF_8).build().toString())
+                .header(org.springframework.http.HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, org.springframework.http.HttpHeaders.CONTENT_DISPOSITION)
+                .header("X-Content-Type-Options", "nosniff")
+                .body(f.contenuto());
+    }
+
+    @DeleteMapping("/automazioni/{id}/email/{emailId}/allegati/{allegatoId}")
+    public ResponseEntity<ApiResponseDto<List<MailingDto.AllegatoEmail>>> eliminaAllegato(@PathVariable long id, @PathVariable long emailId,
+                                                                                    @PathVariable long allegatoId) {
+        return ResponseEntity.ok(ApiResponseDto.success("Allegato eliminato", allegati.elimina(id, emailId, allegatoId)));
     }
 
     @PostMapping("/automazioni/{id}/attiva")

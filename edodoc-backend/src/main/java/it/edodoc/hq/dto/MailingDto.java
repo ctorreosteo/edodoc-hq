@@ -362,8 +362,13 @@ public final class MailingDto {
     }
 
     /** Prova del contenuto che si sta modificando (email di automazione, template, campagna), anche non salvato. */
+    /** {@code automazioneEmailId}: la prova di un'email di automazione parte con i suoi allegati. */
     public record InvioProva(List<String> indirizzi, String oggetto, String preheader, String html, Long mittenteId,
-                             Long categoriaId, Long contattoAnteprimaId) {
+                             Long categoriaId, Long contattoAnteprimaId, Long automazioneEmailId) {
+    }
+
+    /** File allegato a un'email di automazione (senza contenuto). */
+    public record AllegatoEmail(long id, String nome, String contentType, long dimensione) {
     }
 
     public record AvvioInvio(String programmataIl) {
